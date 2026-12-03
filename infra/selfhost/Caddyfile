@@ -1,0 +1,7 @@
+# One hostname for everything: the site, the web app (/app/) and signaling (/ws) all come from the
+# narad container. Caddy gets the certificate, passes WebSocket upgrades through and tells the server
+# which host and scheme the visitor used (X-Forwarded-Host / X-Forwarded-Proto).
+{$DOMAIN} {
+  encode zstd gzip
+  reverse_proxy narad:8794
+}

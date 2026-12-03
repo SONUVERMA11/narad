@@ -1,0 +1,16 @@
+{
+  "name": "@narad/site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "icons": "node scripts/make-icons.mjs",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/anek-devanagari": "5",
+    "@fontsource-variable/anek-latin": "5",
+    "@fontsource-variable/geist-mono": "5",
+    "playwright": "^1.48.2"
+  }
+}

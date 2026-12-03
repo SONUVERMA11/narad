@@ -1,0 +1,21 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "narad",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "serve"
+      ],
+      "port": 8794
+    },
+    {
+      "name": "narad-dev",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "dev"
+      ],
+      "port": 5173
+    }
+  ]
+}

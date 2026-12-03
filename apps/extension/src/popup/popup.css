@@ -1,0 +1,23 @@
+@import "tailwindcss";
+@theme {
+  --color-night-950: #000000;
+  --color-night-900: #0e0f13;
+  --color-accent-200: #dce8ff;
+  --color-accent-300: #a9c8ff;
+  --color-accent-400: #5c8dff;
+  --color-accent-600: #1d4fe0;
+  --color-kesar-400: #6e9bff;
+  --color-kesar-500: #2563ff;
+  --color-sona-400: #9dbbff;
+  --color-neel-300: #c4b5fd;
+  --color-ivory: #ffffff;
+  --color-ash: #c6cfe8;
+}
+html { color-scheme: dark; }
+/* Same system as the website: true black, white text, solid blue. No glows, no gradients. */
+body { @apply bg-night-950 text-ivory text-sm antialiased; }
+@utility btn { @apply inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition disabled:opacity-40 active:scale-[0.98]; }
+@utility btn-primary { @apply btn bg-kesar-500 text-white hover:bg-accent-400; }
+@utility btn-ghost { @apply btn border border-white/[0.24] hover:border-white/[0.5] hover:bg-white/[0.08]; }
+@utility input { @apply w-full rounded-lg border border-white/[0.2] bg-night-950 px-2 py-1 text-xs outline-none focus:border-accent-400 focus:ring-2 focus:ring-accent-400/25; }
+@utility card { @apply rounded-xl border border-white/[0.14] bg-night-900; }

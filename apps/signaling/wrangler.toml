@@ -1,0 +1,61 @@
+# Narad on Cloudflare Workers: the whole product from one Worker, on one host.
+#   /        landing site          (static, from the bundle)
+#   /app/    web app               (static, from the bundle)
+#   /ws      signaling (Akash)     Durable Objects; also /ice, /push/*, /health
+# Deploy:  pnpm bundle && pnpm --filter @narad/signaling deploy:cf
+#          Works as it is on https://narad.<you>.workers.dev and on any custom domain: nothing in the
+#          bundle names a host, the Worker fills in whichever one the request came in on.
+name = "narad"
+main = "src/worker.ts"
+compatibility_date = "2024-11-01"
+workers_dev = true                      # the free *.workers.dev address; set false once only the custom domain should answer
+keep_vars = true                        # settings added in the Cloudflare dashboard stay put when this file is deployed again
+
+# The bundle built by `pnpm bundle` (site + web app). The Worker runs first: it answers the signaling
+# routes itself and writes the request's own origin into pages, sitemap.xml and robots.txt on the way out.
+# Clean URLs (/receive), 404.html, _headers and _redirects in the bundle are honoured by Cloudflare.
+[assets]
+directory = "../../release/narad-web"
+binding = "ASSETS"
+run_worker_first = true
+not_found_handling = "404-page"
+
+[observability]
+enabled = true                          # request logs in the Cloudflare dashboard (metadata only)
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RoomDO"
+
+# SQLite-backed Durable Objects are the only kind the Workers Free plan allows, and the kind Cloudflare
+# recommends for every new class. A room keeps nothing on disk either way. This cannot be changed after the first deploy.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomDO"]
+
+# ---- Optional settings ------------------------------------------------------------------------------
+# None of these is needed for a first deploy. Each can be added in two ways, and both survive a deploy:
+#   - from any browser:  Cloudflare dashboard → Workers & Pages → narad → Settings → Variables and Secrets
+#   - from a terminal:   npx wrangler secret put NAME      (run in apps/signaling)
+#
+# Relay for networks that block direct connections. Pick ONE:
+#   A. Cloudflare Realtime TURN (nothing to host; first 1,000 GB a month free)
+#        CF_TURN_KEY_ID       the TURN key's id        (add as a Secret)
+#        CF_TURN_API_TOKEN    that key's API token     (add as a Secret)
+#   B. Your own coturn (infra/turn)
+#        TURN_URLS            comma-separated turn:/turns: URLs
+#        TURN_SECRET          coturn's shared secret   (add as a Secret)
+#   TURN_TTL (optional)       seconds a credential lasts; default 3600 (coturn) or 86400 (Cloudflare)
+#
+# Push nudge:    VAPID_PUBLIC_KEY, VAPID_SUBJECT (mailto: an address of your own), VAPID_PRIVATE_KEY (Secret),
+#                and the KV namespace at the bottom of this file.
+# Team licenses: LICENSE_PUBLIC_KEY, from `node packages/license/scripts-keys.mjs`.
+
+# --- Custom domain (optional; after its DNS is on Cloudflare). One hostname is all it takes. ---
+# routes = [{ pattern = "example.com", custom_domain = true }]
+
+# --- Push subscriptions store (optional) ---
+# npx wrangler kv namespace create PUSH   → paste the id:
+# [[kv_namespaces]]
+# binding = "PUSH"
+# id = "<kv namespace id>"

@@ -1,0 +1,16 @@
+# Keep the build context to sources: dependencies and build output are produced inside the image.
+**/node_modules
+**/dist
+**/.wrangler
+.git
+.github
+.claude
+release
+e2e/test-results
+e2e/playwright-report
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.production.example
+*.log
+**/.DS_Store
