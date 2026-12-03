@@ -18,5 +18,5 @@ Pages
 - [Receive Files with a Code — Narad | Enter 6‑Digit Code, No Account](https://narad.invalid/receive): Got a Narad code? Enter the 6‑digit code to receive files, text or clipboard directly from the sender’s device. End‑to‑end encrypted, no account, works in any browser.
 - [Send Large Files Online Free — No Size Limit, No Account | Narad](https://narad.invalid/send-large-files): Send large files online for free with no size limit: 10 GB, 100 GB, whole folders. Direct device‑to‑device, resumes after Wi‑Fi drops, end‑to‑end encrypted, nothing stored. No account.
 - [Share Files with Anyone Using a 6‑Digit Code — Free, No Account | Narad](https://narad.invalid/share-files-with-anyone): Share files, folders, text or your clipboard with anyone: get a 6‑digit code, they type it at narad.invalid/receive. No account, no size limit, end‑to‑end encrypted, nothing stored on a server.
-- [Security model](https://github.com/jassising12131/narad/blob/main/SECURITY.md)
-- [Privacy](https://github.com/jassising12131/narad/blob/main/PRIVACY.md)
+- [Security model](https://github.com/SONUVERMA11/narad/blob/main/SECURITY.md)
+- [Privacy](https://github.com/SONUVERMA11/narad/blob/main/PRIVACY.md)

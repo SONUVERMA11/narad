@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { APP, APP_LABEL, APP_SAME_ORIGIN, SITE, shell } from '../src/layout.mjs'
+import { APP, APP_LABEL, APP_SAME_ORIGIN, GITHUB, SITE, shell } from '../src/layout.mjs'
 
 const site = join(dirname(fileURLToPath(import.meta.url)), '..')
 const pagesDir = join(site, 'src', 'pages')
@@ -40,8 +40,8 @@ Key facts
 
 Pages
 ${indexable().map((p) => `- [${p.llmTitle ?? p.title}](${SITE}${p.path === '/' ? '/' : p.path}): ${p.description}`).join('\n')}
-- [Security model](https://github.com/jassising12131/narad/blob/main/SECURITY.md)
-- [Privacy](https://github.com/jassising12131/narad/blob/main/PRIVACY.md)
+- [Security model](${GITHUB}/blob/main/SECURITY.md)
+- [Privacy](${GITHUB}/blob/main/PRIVACY.md)
 `)
 // Redirects (Cloudflare _redirects format; the Node server reads the same file): old and short paths never 404.
 // With the app on the same origin, /app/ is a real folder; with a separate APP_URL, /app sends people there.
@@ -53,8 +53,8 @@ ${APP_SAME_ORIGIN ? `/open ${APP} 302` : `/app ${APP} 302\n/open ${APP} 302`}
 /clipboard /online-clipboard 301
 /large-files /send-large-files 301
 /airdrop /airdrop-alternative 301
-/privacy https://github.com/jassising12131/narad/blob/main/PRIVACY.md 302
-/security https://github.com/jassising12131/narad/blob/main/SECURITY.md 302
+/privacy ${GITHUB}/blob/main/PRIVACY.md 302
+/security ${GITHUB}/blob/main/SECURITY.md 302
 `)
 writeFileSync(join(site, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`)
 console.log('sitemap.xml, llms.txt, _redirects, robots.txt')
