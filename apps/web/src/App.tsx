@@ -3,7 +3,7 @@ import { Header } from './components/Header'
 import { PeerGrid } from './components/PeerGrid'
 import { PeerPanel } from './components/PeerPanel'
 import { DropOverlay, IncomingModal, Toasts, TrayBar } from './components/Overlays'
-import { ContactsDialog, PairDialog, ReceiveDialog, RoomDialog, ScanDialog, ShareDialog, SpacesDialog } from './components/Dialogs'
+import { ContactsDialog, InstallDialog, PairDialog, ReceiveDialog, RoomDialog, ScanDialog, ShareDialog, SpacesDialog } from './components/Dialogs'
 import { useStore } from './store'
 import { t } from './i18n'
 import { filesFromDrop } from './sinks'
@@ -134,6 +134,7 @@ export default function App() {
       <RoomDialog />
       <ScanDialog />
       <ContactsDialog />
+      <InstallDialog />
       <DropOverlay />
       <TrayBar />
       <Toasts />

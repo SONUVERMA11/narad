@@ -62,7 +62,7 @@ interface State {
   theme: 'dark' | 'light'
   setTheme: (t: 'dark' | 'light') => void
   dragging: boolean
-  dialog?: 'pair' | 'spaces' | 'share' | 'receive' | 'room' | 'scan' | 'contacts'
+  dialog?: 'pair' | 'spaces' | 'share' | 'receive' | 'room' | 'scan' | 'contacts' | 'install'
   pairing: PairingState
   share?: { code: string; status: 'open' | 'stopped' | 'expired'; summary: string; sent: { peerId: string; name: string }[] }
   receive?: { code: string; status: 'joining' | 'connected' | 'error'; peerId?: string; message?: string }
@@ -678,11 +678,15 @@ function storeBlob(set: (fn: (s: State) => Partial<State>) => void, transferId: 
   }))
 }
 
-/** #pair=123456 → enter that code; #code=123456 → receive a share; #space=name.secret → join that space. The fragment never reaches the server. */
+/**
+ * #pair=123456 → enter that code; #code=123456 → receive a share; #space=name.secret → join that space;
+ * #install → the "install as an app" sheet (the website's Download button). The fragment never reaches the server.
+ */
 async function handleHash(get: () => State) {
   const hash = location.hash.slice(1)
   if (!hash) return
   history.replaceState(null, '', location.pathname + location.search)
+  if (hash === 'install') return get().openDialog('install')
   await handleFragment(hash, get)
 }
 

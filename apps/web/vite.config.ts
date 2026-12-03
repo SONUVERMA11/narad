@@ -46,7 +46,17 @@ export default defineConfig({
         id: base,
         start_url: base,
         scope: base,
-        icons: [{ src: `${base}icon.svg`, sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+        // PNGs for every platform that wants them (Android home screen and splash, Windows / Mac app icons);
+        // the maskable one fills Android's adaptive icon shapes without the mark being cut off.
+        icons: [
+          { src: `${base}icon.svg`, sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+          { src: `${base}icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: `${base}icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: `${base}icon-maskable-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+        // Opening Narad again (icon, share sheet, link) brings the window that is already open forward.
+        launch_handler: { client_mode: ['focus-existing', 'auto'] },
+        categories: ['productivity', 'utilities'],
         // Installed app shows up in the OS share sheet (Android/desktop Chrome); the service worker receives the POST.
         share_target: {
           action: `${base}share-target`,

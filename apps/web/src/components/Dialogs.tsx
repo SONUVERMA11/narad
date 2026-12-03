@@ -5,6 +5,7 @@ import { APP_URL, SITE_HOST, useStore } from '../store'
 import { t } from '../i18n'
 import { QrScanner } from './Scanner'
 import { RoomDialogBody } from './Header'
+import { promptInstall, useInstall } from '../install'
 
 function Modal({ title, onClose, children, testId }: { title: string; onClose: () => void; children: ReactNode; testId?: string }) {
   useEffect(() => {
@@ -473,6 +474,56 @@ export function ContactsDialog() {
           </ul>
         </>
       )}
+    </Modal>
+  )
+}
+
+/**
+ * "Install Narad as an app". Where the browser offers installation (Chrome / Edge on Android, Windows, Mac)
+ * the button opens its own dialog; elsewhere (iPhone, Safari, Firefox) the steps for that device are shown.
+ * Opened from the header, and by the website's Download button (/app/#install).
+ */
+export function InstallDialog() {
+  const { dialog, openDialog, lang, toast } = useStore()
+  const { platform, installed, canPrompt } = useInstall()
+  const d = t(lang)
+  if (dialog !== 'install') return null
+  const close = () => openDialog(undefined)
+  const install = async () => {
+    const outcome = await promptInstall()
+    if (outcome === 'accepted') {
+      toast(d.installDone, 'success')
+      close()
+    }
+  }
+  return (
+    <Modal title={d.installTitle} onClose={close} testId="install-dialog">
+      {installed ? (
+        <p className="flex items-center gap-2 text-sm font-semibold text-emerald-300" data-testid="install-done">
+          <Icon name="checkCircle" size={16} /> {d.installedAlready}
+        </p>
+      ) : (
+        <>
+          <p className="text-sm text-ash">{d.installWhy}</p>
+          {canPrompt ? (
+            <button className="btn-primary w-full" onClick={() => void install()} data-testid="install-now">
+              <Icon name="download" size={16} /> {d.installNow}
+            </button>
+          ) : (
+            <ol className="list-decimal space-y-1.5 pl-5 text-sm" data-testid="install-steps" data-platform={platform}>
+              {d.installSteps[platform].map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ol>
+          )}
+        </>
+      )}
+      {platform !== 'ios' && (
+        <p className="rounded-xl border border-line/[0.08] bg-line/[0.03] p-3 text-xs text-ash">{platform === 'android' ? d.installTipAndroid : d.installTipDesktop}</p>
+      )}
+      <a className="block text-center text-xs font-semibold text-accent-300 hover:underline" href="/install" target="_blank" rel="noopener">
+        {d.installGuide} →
+      </a>
     </Modal>
   )
 }

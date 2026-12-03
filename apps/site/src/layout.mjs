@@ -93,6 +93,8 @@ export const codeEntry = () => `<form class="code-entry" data-receive>
 </form>`
 
 export const openBtn = (cls = 'btn btn-primary', e = 'Open Narad', h = 'Narad खोलें') => `<a class="${cls}" href="${APP}" data-app-link>${bi(e, h)}</a>`
+/** "Download app": the install guide (/install), which hands off to the app's own install sheet. */
+export const downloadBtn = (cls = 'btn') => `<a class="${cls}" href="/install">${i('install')}${bi('Download app', 'ऐप डाउनलोड')}</a>`
 
 export function shell({ path, title, description, body, jsonld = [], ogImage = `${SITE}/brand/og.png`, noindex = false, scripts = [] }, ver = '1') {
   const url = SITE + (path === '/' ? '/' : path)
@@ -139,6 +141,7 @@ ${ICONS}
     <div class="right">
       <button class="lang" data-lang-btn onclick="toggleLang()" aria-label="Switch language">हिंदी</button>
       <button class="icon-btn theme" onclick="toggleTheme()" aria-label="Switch between dark and light">${i('sun', 'icon sun')}${i('moon', 'icon moon')}</button>
+      ${downloadBtn('btn btn-sm cta dl')}
       ${openBtn('btn btn-primary btn-sm cta')}
       <button class="icon-btn menu-btn" onclick="toggleMenu()" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span class="open">${i('menu')}</span><span class="close">${i('x')}</span></button>
     </div>
@@ -150,6 +153,7 @@ ${ICONS}
   </nav>
   <div class="menu-foot">
     ${openBtn()}
+    ${downloadBtn()}
     <div class="menu-toggles">
       <button class="lang" data-lang-btn onclick="toggleLang()" aria-label="Switch language">हिंदी</button>
       <button class="icon-btn theme" onclick="toggleTheme()" aria-label="Switch between dark and light">${i('sun', 'icon sun')}${i('moon', 'icon moon')}</button>
@@ -176,6 +180,7 @@ ${body}
       </ul></div>
       <div><h4>${bi('Product', 'प्रोडक्ट')}</h4><ul>
         <li><a href="${APP}" data-app-link>${bi('Web app', 'Web app')}</a></li>
+        <li><a href="/install">${bi('Download the app', 'ऐप डाउनलोड करें')}</a></li>
         <li><a href="/#extension">${bi('Chrome extension', 'Chrome extension')}</a></li>
         <li><a href="/#pricing">${bi('Pricing', 'कीमत')}</a></li>
         <li><a href="${GITHUB}/tree/main/infra/selfhost">${bi('Self‑hosting', 'Self‑hosting')}</a></li>

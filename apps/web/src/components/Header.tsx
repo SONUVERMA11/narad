@@ -3,10 +3,12 @@ import { randomRoomCode } from '@narad/core'
 import { Icon } from '@narad/icons'
 import { APP_URL, ICON_URL, useStore } from '../store'
 import { t } from '../i18n'
+import { useInstall } from '../install'
 
 export function Header() {
   const { me, myId, lang, setLang, theme, setTheme, networkTag, rooms, leaveRoom, rename, toast, peers, spaces, contacts, openDialog, sabhaEnabled, push, togglePush } = useStore()
   const d = t(lang)
+  const install = useInstall()
   const codeRooms = Object.keys(rooms).filter((k) => !['sabha'].includes(k) && !k.startsWith('p-') && !k.startsWith('s-') && !k.startsWith('pair-') && !k.startsWith('share-'))
   const sabha = rooms.sabha
   const inviteLink = (c: string) => `${APP_URL}/?room=${encodeURIComponent(c)}`
@@ -55,6 +57,11 @@ export function Header() {
           {(push === 'off' || push === 'on') && (
             <button className={`btn-icon ${push === 'on' ? 'text-accent-300 shadow-glow' : 'text-ash'}`} onClick={() => void togglePush()} title={`${push === 'on' ? d.pushOn : d.pushOff} · ${d.pushHint}`} data-testid="push-toggle">
               <Icon name={push === 'on' ? 'bell' : 'bellOff'} />
+            </button>
+          )}
+          {!install.installed && (
+            <button className="btn-ghost !px-2.5 text-xs sm:!px-3" onClick={() => openDialog('install')} title={d.installTitle} data-testid="open-install">
+              <Icon name="download" size={15} className="text-accent-300" /> <span className="hidden sm:inline">{d.installApp}</span>
             </button>
           )}
           <button className="btn-icon" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="theme" title={theme === 'dark' ? 'Light theme' : 'Dark theme'} data-testid="theme-toggle">

@@ -1,3 +1,4 @@
+import './install' // first: the browser's install offer fires once, early
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
