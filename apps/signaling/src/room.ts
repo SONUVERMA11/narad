@@ -79,7 +79,7 @@ export class Room {
     let n = 0
     for (const ws of [...this.members.keys()]) {
       if (now - (this.lastSeen.get(ws) ?? now) <= limit) continue
-      this.leave(ws, true) // gone quiet, not gone: a phone app minimised or a frozen tab usually comes back
+      this.leave(ws)
       try {
         ws.close(4004, 'idle')
       } catch {
@@ -191,16 +191,17 @@ export class Room {
   }
 
   /**
-   * `away`: the socket went quiet or broke without a goodbye. A device that said it was in the background is
-   * reported away however its socket ends, so its peers keep it listed for a while instead of dropping it.
+   * A device whose tab said it went to the background (a phone app minimised, a hidden tab) is reported away
+   * however its socket then ends, so its peers keep it listed for a while. One that leaves while on screen,
+   * closed or crashed or cut off, is an ordinary leave: it really is gone.
    */
-  leave(ws: SocketLike, away = false): void {
+  leave(ws: SocketLike): void {
     const peer = this.members.get(ws)
     this.lastSeen.delete(ws)
     const backgrounded = this.backgrounded.delete(ws)
     if (!peer) return
     this.members.delete(ws)
-    this.broadcast(away || backgrounded ? { t: 'peer-left', id: peer.id, away: true } : { t: 'peer-left', id: peer.id })
+    this.broadcast(backgrounded ? { t: 'peer-left', id: peer.id, away: true } : { t: 'peer-left', id: peer.id })
     this.opts.audit?.({ ev: 'leave', room: this.auditId, peers: this.members.size, ts: Date.now() })
   }
 

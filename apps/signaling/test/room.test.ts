@@ -183,15 +183,21 @@ describe('away: a device in the background is reported away, not gone', () => {
     expect(lastLeft(b)).toEqual({ t: 'peer-left', id: 'a:1' })
   })
 
-  it('a socket that went quiet is reported away', () => {
+  it('a tab on screen that goes quiet is gone (closed, crashed, cut off), not away', () => {
     const { room, b } = two()
     room.sweep(Date.now() + 60_000)
-    expect(b.out.some((m) => JSON.stringify(m) === JSON.stringify({ t: 'peer-left', id: 'a:1', away: true }))).toBe(true)
+    expect(lastLeft(b)).toEqual({ t: 'peer-left', id: 'a:1' })
   })
 
-  it('a socket that broke without a goodbye is reported away', () => {
+  it('a backgrounded tab that goes quiet (a phone app minimised) is away', () => {
     const { room, a, b } = two()
-    room.leave(a, true)
+    room.handle(a, JSON.stringify({ t: 'presence', away: true }))
+    room.handle(b, JSON.stringify({ t: 'ping' }))
+    vi.useFakeTimers()
+    vi.setSystemTime(Date.now() + 60_000)
+    room.handle(b, JSON.stringify({ t: 'ping' })) // b is still around
+    vi.useRealTimers()
+    room.sweep(Date.now() + 60_000)
     expect(lastLeft(b)).toEqual({ t: 'peer-left', id: 'a:1', away: true })
   })
 
