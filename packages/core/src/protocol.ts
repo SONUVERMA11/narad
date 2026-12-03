@@ -26,11 +26,14 @@ export type ClientSignalMsg =
   | { t: 'join'; peer: PeerInfo; license?: string }
   | { t: 'signal'; to: string; data: SignalData }
   | { t: 'ping' }
+  /** This tab went to the background (or came back). If its socket then goes quiet or breaks, peers are told it is away, not gone. */
+  | { t: 'presence'; away: boolean }
 
 export type ServerSignalMsg =
   | { t: 'joined'; room: string; kind: RoomKind; you: string; peers: PeerInfo[] }
   | { t: 'peer-joined'; peer: PeerInfo }
-  | { t: 'peer-left'; id: string }
+  /** `away`: it went quiet or its connection broke (a phone app minimised, a frozen tab), so it is likely to be back. */
+  | { t: 'peer-left'; id: string; away?: boolean }
   | { t: 'signal'; from: string; data: SignalData }
   | { t: 'pong' }
   | { t: 'error'; message: string }

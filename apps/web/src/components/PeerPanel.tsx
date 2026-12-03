@@ -44,7 +44,9 @@ export function PeerPanel() {
             {peer.via.contact ? <Icon name="star" size={12} fill className="text-sona-400" /> : null}
           </div>
           <div className="truncate text-xs text-ash">
-            {secure && peer.sas ? (
+            {peer.away ? (
+              <span className="text-ash" data-testid="peer-away-hint">{d.awayHint}</span>
+            ) : secure && peer.sas ? (
               <span title={d.verified} className="inline-flex items-center gap-1.5">
                 <Icon name="lock" size={11} className="text-emerald-300" />
                 <span className="tracking-[0.2em]" data-testid="sas">{peer.sas.join(' ')}</span>

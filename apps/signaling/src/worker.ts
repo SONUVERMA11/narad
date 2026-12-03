@@ -97,16 +97,16 @@ export class RoomDO extends DurableObject<Env> {
     if (this.ctx.getWebSockets().length) await this.ctx.storage.setAlarm(Date.now() + 10_000)
   }
 
-  async webSocketClose(ws: WebSocket): Promise<void> {
-    this.drop(ws)
+  async webSocketClose(ws: WebSocket, code: number): Promise<void> {
+    this.drop(ws, code === 1006) // 1006: dropped without a closing handshake (network lost, app suspended)
   }
   async webSocketError(ws: WebSocket): Promise<void> {
-    this.drop(ws)
+    this.drop(ws, true)
   }
 
-  private drop(ws: WebSocket) {
+  private drop(ws: WebSocket, away = false) {
     const sock = this.sockets.get(ws)
-    if (sock) this.room?.leave(sock)
+    if (sock) this.room?.leave(sock, away)
     this.sockets.delete(ws)
   }
 

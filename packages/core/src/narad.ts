@@ -56,6 +56,8 @@ export interface PeerView {
   route?: PeerConnection['route']
   emoji: string
   via: PeerVia
+  /** Its app is minimised / tab frozen / network gone: still listed, and anything sent waits until it is back. */
+  away?: boolean
 }
 
 export interface ContactView extends Contact {
@@ -117,6 +119,8 @@ const CONNECT_TIMEOUT = 20_000
 const CHAT_RETRY_WINDOW = 5 * 60_000
 /** Automatic re-sends of a chat message that could not go out, while the device is still listed. */
 const CHAT_RETRY_DELAYS = [2_000, 5_000, 10_000, 20_000]
+/** Least time between two connection attempts made just to deliver waiting chat to a device that is back. */
+const CHAT_RETRY_GAP = 5_000
 /** How many connections "send to many" opens at the same time; the rest wait their turn. */
 const FANOUT = 12
 const PAIR_PREFIX = 'pair-'
@@ -144,6 +148,8 @@ export class Narad extends Emitter<NaradEvents> {
   private shareCandidates = new Map<string, Promise<Contact>>()
   /** Outgoing chat messages per peer that are not confirmed yet: re-sent when the connection comes back. */
   private chatOutbox = new Map<string, Map<string, { msg: ChatMessage; until: number }>>()
+  /** Last time retryWaitingChat opened a connection for a peer's waiting chat. */
+  private chatRetryAt = new Map<string, number>()
   /** Ids of chat messages already shown, per peer: a repeat (lost confirmation, re-send) is confirmed again but not shown twice. */
   private chatSeen = new Map<string, Set<string>>()
 
@@ -176,6 +182,7 @@ export class Narad extends Emitter<NaradEvents> {
       this.emitContacts()
       this.emitSpaces()
       for (const deviceId of this.paused.keys()) this.tryReconnect(deviceId)
+      this.retryWaitingChat()
     })
     this.signaling.on('room', (r) => {
       this.emit('room', { ...r, meta: this.roomMeta.get(r.key) })
@@ -195,7 +202,11 @@ export class Narad extends Emitter<NaradEvents> {
       // A phone that moves between Wi-Fi and mobile data lands on another network: follow it.
       const recheck = () => void this.refreshNetwork()
       if (typeof globalThis.addEventListener === 'function') globalThis.addEventListener('online', recheck)
-      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && recheck())
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && recheck())
+        document.addEventListener('resume', recheck) // a frozen tab (phone app in the background) runs again
+      }
+      if (typeof globalThis.addEventListener === 'function') globalThis.addEventListener('pageshow', (e) => (e as PageTransitionEvent).persisted && recheck())
     }
     this.pushSubscription = await getSetting<PushSubscriptionJSON>('pushSubscription')
     this.emit('ready', this.me)
@@ -277,7 +288,8 @@ export class Narad extends Emitter<NaradEvents> {
   peers(): PeerView[] {
     return this.signaling.peers().map((info) => {
       const c = this.connections.get(info.id)
-      return { info, state: c?.state ?? 'new', sas: c?.sas, route: c?.route, emoji: nameFor(info.deviceId).emoji, via: this.viaFor(info.id) }
+      const away = this.signaling.inBackground(info.id)
+      return { info, state: c?.state ?? 'new', sas: c?.sas, route: c?.route, emoji: nameFor(info.deviceId).emoji, via: this.viaFor(info.id), ...(away ? { away } : {}) }
     })
   }
 
@@ -353,16 +365,22 @@ export class Narad extends Emitter<NaradEvents> {
     return msg
   }
 
-  /** Try a pending chat message again now (the "Retry" button). */
-  async resendText(peerId: string, id: string): Promise<void> {
+  /** Try a pending chat message again now (the "Retry" button). False if this session has no such pending message. */
+  async resendText(peerId: string, id: string): Promise<boolean> {
     const entry = this.chatOutbox.get(peerId)?.get(id)
-    if (!entry) return
+    if (!entry) return false
     entry.until = Date.now() + CHAT_RETRY_WINDOW
     this.setChatStatus(entry.msg, 'sending')
     await this.deliverText(peerId, entry.msg)
+    return true
   }
 
   private async deliverText(peerId: string, msg: ChatMessage, attempt = 0) {
+    if (this.signaling.inBackground(peerId)) {
+      // Its app is minimised: it cannot answer now. Keep the message; retryWaitingChat sends it when it is back.
+      if (msg.status !== 'delivered') this.setChatStatus(msg, 'failed')
+      return
+    }
     try {
       const tm = await this.connect(peerId)
       await tm.sendText(msg.body, { id: msg.id, ts: msg.ts })
@@ -386,6 +404,24 @@ export class Narad extends Emitter<NaradEvents> {
     msg.status = status
     if (status === 'delivered') this.chatOutbox.get(msg.peerId)?.delete(msg.id)
     this.emit('message-status', { peerId: msg.peerId, id: msg.id, status })
+  }
+
+  /**
+   * A device with chat still waiting for it is listed again and answering (its app came back from the background,
+   * its network returned): open the connection; flushChat then sends the waiting messages. At most every few
+   * seconds per device, and never while a connection to it is already up or being made.
+   */
+  private retryWaitingChat() {
+    const now = Date.now()
+    for (const [peerId, box] of this.chatOutbox) {
+      if ((this.chatRetryAt.get(peerId) ?? 0) > now - CHAT_RETRY_GAP) continue
+      if (!this.signaling.peer(peerId) || this.signaling.inBackground(peerId)) continue
+      if (![...box.values()].some((e) => e.msg.status === 'failed' && e.until > now)) continue
+      const c = this.connections.get(peerId)
+      if (c && c.state !== 'closed' && c.state !== 'failed') continue
+      this.chatRetryAt.set(peerId, now)
+      this.connect(peerId).catch(() => {})
+    }
   }
 
   /** The connection to this peer is (back) up: send whatever chat is still waiting, oldest first. */

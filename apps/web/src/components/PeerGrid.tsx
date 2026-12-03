@@ -202,14 +202,18 @@ function PeerCard({ peer, active, multi, index }: { peer: PeerView; active: bool
       {unread[peer.info.id] ? (
         <span className="absolute right-2.5 top-2.5 rounded-full bg-kesar-500 px-1.5 text-[11px] font-bold text-white">{unread[peer.info.id]}</span>
       ) : null}
-      <div className={`avatar h-16 w-16 text-3xl transition-transform duration-300 group-hover:scale-105 ${secure ? 'avatar-ring' : ''} ${busy ? 'pulse-ring' : ''}`}>{peer.emoji}</div>
+      <div className={`avatar h-16 w-16 text-3xl transition-transform duration-300 group-hover:scale-105 ${secure && !peer.away ? 'avatar-ring' : ''} ${busy ? 'pulse-ring' : ''} ${peer.away ? 'opacity-60' : ''}`}>{peer.emoji}</div>
       <div className="font-semibold leading-tight tracking-tight">{displayName}</div>
       <div className="flex items-center gap-1 text-[11px] text-ash">
         <Icon name={DEVICE_ICON[peer.info.device.type]} size={12} /> {peer.info.device.os} · {peer.info.device.browser}
       </div>
       <Badges peer={peer} />
       <div className="flex h-5 items-center gap-1 text-xs">
-        {secure ? (
+        {peer.away ? (
+          <span className="pill-dim px-2 py-0.5" title={d.awayHint} data-testid="peer-away">
+            {d.away}
+          </span>
+        ) : secure ? (
           <span className="pill-ok px-2 py-0.5" title={peer.sas?.join(' ')}>
             <Icon name="lock" size={11} /> {stateLabel}
             {route ? ` · ${route}` : ''}

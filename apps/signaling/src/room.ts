@@ -35,6 +35,8 @@ export const IDLE_LIMIT = 25_000
 export class Room {
   private members = new Map<SocketLike, PeerInfo>()
   private lastSeen = new Map<SocketLike, number>()
+  /** Members whose tab said it is in the background (presence away). */
+  private backgrounded = new Set<SocketLike>()
   private limiters = new WeakMap<SocketLike, { msgs: RateLimiter; bytes: RateLimiter; strikes: number }>()
   constructor(
     readonly id: string,
@@ -77,7 +79,7 @@ export class Room {
     let n = 0
     for (const ws of [...this.members.keys()]) {
       if (now - (this.lastSeen.get(ws) ?? now) <= limit) continue
-      this.leave(ws)
+      this.leave(ws, true) // gone quiet, not gone: a phone app minimised or a frozen tab usually comes back
       try {
         ws.close(4004, 'idle')
       } catch {
@@ -143,6 +145,10 @@ export class Room {
       case 'ping':
         this.send(ws, { t: 'pong' })
         return true
+      case 'presence':
+        if (msg.away === true) this.backgrounded.add(ws)
+        else this.backgrounded.delete(ws)
+        return true
       default:
         return true
     }
@@ -184,12 +190,17 @@ export class Room {
     return true
   }
 
-  leave(ws: SocketLike): void {
+  /**
+   * `away`: the socket went quiet or broke without a goodbye. A device that said it was in the background is
+   * reported away however its socket ends, so its peers keep it listed for a while instead of dropping it.
+   */
+  leave(ws: SocketLike, away = false): void {
     const peer = this.members.get(ws)
     this.lastSeen.delete(ws)
+    const backgrounded = this.backgrounded.delete(ws)
     if (!peer) return
     this.members.delete(ws)
-    this.broadcast({ t: 'peer-left', id: peer.id })
+    this.broadcast(away || backgrounded ? { t: 'peer-left', id: peer.id, away: true } : { t: 'peer-left', id: peer.id })
     this.opts.audit?.({ ev: 'leave', room: this.auditId, peers: this.members.size, ts: Date.now() })
   }
 

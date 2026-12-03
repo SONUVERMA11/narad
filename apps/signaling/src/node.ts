@@ -178,9 +178,9 @@ wss.on('connection', (ws: WebSocket, req) => {
     }
     dispatch(text)
   })
-  ws.on('close', () => {
+  ws.on('close', (code) => {
     if (!room) return
-    room.leave(sock)
+    room.leave(sock, code === 1006) // 1006: dropped without a closing handshake (network lost, app suspended)
     if (room.size === 0 && rooms.get(room.id) === room) rooms.delete(room.id)
   })
   ws.on('error', () => ws.close())

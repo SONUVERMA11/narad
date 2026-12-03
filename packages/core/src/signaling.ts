@@ -4,6 +4,7 @@
  */
 import { Emitter } from './emitter'
 import type { ClientSignalMsg, PeerInfo, RoomKind, ServerSignalMsg, SignalData } from './protocol'
+import { backgroundInterval } from './timers'
 
 /** How long a fresh socket may wait for the server's `joined` ack before reconnecting. */
 const JOIN_ACK_TIMEOUT = 5_000
@@ -27,14 +28,21 @@ const HELD_TTL = 12_000
  * socket comes back within a second or two; showing it vanish and reappear looks like a broken connection.
  */
 export const LEAVE_GRACE = 9_000
+/**
+ * A device reported away (its app was minimised, its tab frozen, its network dropped) stays listed this long,
+ * marked as away. It keeps its session id, so when it comes back it simply reappears; chat sent meanwhile waits.
+ */
+export const AWAY_GRACE = 3 * 60_000
 const HELD_MAX = 32
+
+const pageHidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden'
 
 export type RoomStatus = 'connecting' | 'open' | 'closed'
 
 interface RoomEvents extends Record<string, unknown[]> {
   joined: [{ room: string; kind: RoomKind; peers: PeerInfo[] }]
   'peer-joined': [PeerInfo]
-  'peer-left': [string]
+  'peer-left': [string, boolean]
   signal: [string, SignalData]
   status: [RoomStatus]
 }
@@ -43,7 +51,9 @@ export class RoomConnection extends Emitter<RoomEvents> {
   private ws?: WebSocket
   private closed = false
   private attempt = 0
-  private pingTimer?: ReturnType<typeof setInterval>
+  private stopPing?: () => void
+  /** This tab is in the background: told to the server on every (re)join so a later drop reads as "away". */
+  private away = pageHidden()
   private joinTimer?: ReturnType<typeof setTimeout>
   private pongTimer?: ReturnType<typeof setTimeout>
   private retryTimer?: ReturnType<typeof setTimeout>
@@ -75,7 +85,8 @@ export class RoomConnection extends Emitter<RoomEvents> {
       this.attempt = 0
       this.raw({ t: 'join', peer: this.me, license: this.license })
       this.setStatus('open')
-      this.pingTimer = setInterval(() => this.probe(PONG_TIMEOUT), PING_EVERY)
+      // Keeps its pace in a background tab (see timers.ts): a hidden tab must not go quiet and drop out of the room.
+      this.stopPing = backgroundInterval(() => this.probe(PONG_TIMEOUT), PING_EVERY)
       // No `joined` ack in time → the server lost our join (restart, room race); reconnect rather than sit in limbo.
       this.joinTimer = setTimeout(() => this.drop(ws), JOIN_ACK_TIMEOUT)
     }
@@ -94,6 +105,7 @@ export class RoomConnection extends Emitter<RoomEvents> {
         case 'joined':
           if (this.joinTimer) clearTimeout(this.joinTimer)
           this.joined = true
+          if (this.away) this.raw({ t: 'presence', away: true })
           this.emit('joined', { room: msg.room, kind: msg.kind, peers: msg.peers })
           this.drain()
           break
@@ -101,7 +113,7 @@ export class RoomConnection extends Emitter<RoomEvents> {
           this.emit('peer-joined', msg.peer)
           break
         case 'peer-left':
-          this.emit('peer-left', msg.id)
+          this.emit('peer-left', msg.id, msg.away === true)
           break
         case 'signal':
           this.emit('signal', msg.from, msg.data)
@@ -154,13 +166,25 @@ export class RoomConnection extends Emitter<RoomEvents> {
     }
   }
 
+  /** Tell the server whether this tab is in the background (sent now if joined, and again on every rejoin). */
+  setAway(away: boolean): void {
+    if (this.away === away) return
+    this.away = away
+    if (this.joined) this.raw({ t: 'presence', away })
+  }
+
   /** The network or the tab just came back: check the socket now and skip any reconnect backoff. */
   kick(): void {
     if (this.closed) return
-    if (!this.ws) {
-      this.attempt = 0
-      this.connect()
-    } else if (this.ws.readyState === WebSocket.OPEN) this.probe(WAKE_PONG_TIMEOUT)
+    if (this.ws?.readyState === WebSocket.OPEN) {
+      this.probe(WAKE_PONG_TIMEOUT)
+      return
+    }
+    // No socket, or one stuck closing / still connecting from before the device slept (a phone back from the
+    // background often has one whose close event never came): replace it now instead of waiting it out.
+    if (this.ws) this.drop(this.ws)
+    this.attempt = 0
+    this.connect()
   }
 
   /**
@@ -222,11 +246,11 @@ export class RoomConnection extends Emitter<RoomEvents> {
   }
 
   private clearTimers() {
-    if (this.pingTimer) clearInterval(this.pingTimer)
+    this.stopPing?.()
     if (this.joinTimer) clearTimeout(this.joinTimer)
     if (this.pongTimer) clearTimeout(this.pongTimer)
     if (this.drainTimer) clearTimeout(this.drainTimer)
-    this.pingTimer = this.joinTimer = this.pongTimer = this.drainTimer = undefined
+    this.stopPing = this.joinTimer = this.pongTimer = this.drainTimer = undefined
   }
 
   private setStatus(s: RoomStatus) {
@@ -252,13 +276,21 @@ export class Signaling extends Emitter<SignalingEvents> {
   private held = new Map<string, { data: SignalData; at: number }[]>()
   /** Peers that left a room and may be back in a moment: `${id}|${room}` → removal timer. */
   private leaving = new Map<string, ReturnType<typeof setTimeout>>()
+  /** Peers reported away (app minimised, tab frozen, network lost): kept listed for AWAY_GRACE and shown as away. */
+  private awayPeers = new Set<string>()
 
-  /** Network back / tab visible again: verify every room socket right away. */
+  /** Network back / tab visible again / page restored or unfrozen: verify every room socket right away. */
   private readonly onWake = () => {
     for (const rc of this.rooms.values()) rc.kick()
   }
   private readonly onVisible = () => {
-    if (typeof document !== 'undefined' && document.visibilityState === 'visible') this.onWake()
+    const hidden = pageHidden()
+    for (const rc of this.rooms.values()) rc.setAway(hidden)
+    if (!hidden) this.onWake()
+  }
+  /** Back from the back/forward cache: sockets were closed while it sat there. */
+  private readonly onPageShow = (e: Event) => {
+    if ((e as PageTransitionEvent).persisted) this.onVisible()
   }
 
   constructor(
@@ -267,8 +299,14 @@ export class Signaling extends Emitter<SignalingEvents> {
     public license?: string,
   ) {
     super()
-    if (typeof globalThis.addEventListener === 'function') globalThis.addEventListener('online', this.onWake)
-    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.onVisible)
+    if (typeof globalThis.addEventListener === 'function') {
+      globalThis.addEventListener('online', this.onWake)
+      globalThis.addEventListener('pageshow', this.onPageShow)
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', this.onVisible)
+      document.addEventListener('resume', this.onWake) // Page Lifecycle: a frozen tab (often a phone app in the background) runs again
+    }
   }
 
   /** Public IPv4 of this device's network (from STUN), sent with the same-network join so dual-stack devices meet. */
@@ -298,29 +336,49 @@ export class Signaling extends Emitter<SignalingEvents> {
     })
     rc.on('joined', ({ peers, room }) => {
       this.endGrace(key)
-      this.clearLeaving((k) => k.endsWith('|' + key))
+      // Peers we were keeping as "away" and that are not in the fresh list stay away until their own timer ends.
+      const present = new Set(peers.map((p) => p.id))
+      this.clearLeaving((k) => k.endsWith('|' + key) && present.has(k.slice(0, -key.length - 1)))
       this.roomIds.set(key, room)
+      const keepAway = [...this.membership.values()].filter((m) => m.rooms.has(key) && !present.has(m.peer.id) && this.leaving.has(`${m.peer.id}|${key}`))
       this.dropRoom(key)
-      for (const p of peers) this.addPeer(p, key)
+      for (const m of keepAway) this.addPeer(m.peer, key)
+      for (const p of peers) {
+        this.awayPeers.delete(p.id)
+        this.addPeer(p, key)
+      }
       this.emitPeers()
       this.emit('room', { key, status: 'open' })
     })
     rc.on('peer-joined', (p) => {
       this.clearLeaving((k) => k === `${p.id}|${key}`)
+      this.awayPeers.delete(p.id)
       this.addPeer(p, key)
       this.emitPeers()
     })
-    rc.on('peer-left', (id) => {
+    rc.on('peer-left', (id, away) => {
       const k = `${id}|${key}`
+      if (away && !this.awayPeers.has(id)) {
+        // Away outranks an ordinary "left" that may have come first through another room.
+        this.awayPeers.add(id)
+        const t = this.leaving.get(k)
+        if (t) clearTimeout(t)
+        this.leaving.delete(k)
+      }
       if (this.leaving.has(k)) return
       this.leaving.set(
         k,
-        setTimeout(() => {
-          this.leaving.delete(k)
-          this.removePeer(id, key)
-          this.emitPeers()
-        }, LEAVE_GRACE),
+        setTimeout(
+          () => {
+            this.leaving.delete(k)
+            this.removePeer(id, key)
+            if (!this.membership.has(id)) this.awayPeers.delete(id)
+            this.emitPeers()
+          },
+          away ? AWAY_GRACE : LEAVE_GRACE,
+        ),
       )
+      if (away) this.emitPeers()
     })
     rc.on('signal', (from, data) => this.emit('signal', from, data))
     rc.connect()
@@ -370,6 +428,11 @@ export class Signaling extends Emitter<SignalingEvents> {
     }
   }
 
+  /** Reported away (app minimised, tab frozen, network lost) and not back yet: still listed, but cannot answer now. */
+  inBackground(id: string): boolean {
+    return this.awayPeers.has(id) && this.isAway(id)
+  }
+
   /** True while every room this peer was in has it as "just left": signals to it are held until it is back. */
   private isAway(id: string): boolean {
     const m = this.membership.get(id)
@@ -400,8 +463,15 @@ export class Signaling extends Emitter<SignalingEvents> {
   }
 
   close(): void {
-    if (typeof globalThis.removeEventListener === 'function') globalThis.removeEventListener('online', this.onWake)
-    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.onVisible)
+    if (typeof globalThis.removeEventListener === 'function') {
+      globalThis.removeEventListener('online', this.onWake)
+      globalThis.removeEventListener('pageshow', this.onPageShow)
+    }
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.onVisible)
+      document.removeEventListener('resume', this.onWake)
+    }
+    this.awayPeers.clear()
     for (const rc of this.rooms.values()) rc.close()
     for (const t of this.grace.values()) clearTimeout(t)
     this.grace.clear()

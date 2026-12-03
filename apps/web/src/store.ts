@@ -155,6 +155,11 @@ let initStarted = false
 let pairHandle: ReturnType<Narad['startPairing']> | undefined
 let shareHandle: ShareHandle | undefined
 
+/** sessionStorage key for this tab's chat (see loadChat). Defined before the store, which reads it as it is created. */
+const CHAT_KEY = 'narad:chat'
+/** Messages kept per device; older ones are dropped. */
+const CHAT_KEEP = 200
+
 export const useStore = create<State>((set, get) => ({
   peers: [],
   contacts: [],
@@ -164,7 +169,7 @@ export const useStore = create<State>((set, get) => ({
   tray: { files: [], paths: [], text: '' },
   transfers: {},
   received: {},
-  messages: {},
+  messages: loadChat(),
   unread: {},
   incoming: [],
   toasts: [],
@@ -296,7 +301,12 @@ export const useStore = create<State>((set, get) => ({
   },
 
   async retryText(peerId, id) {
-    await get().narad!.resendText(peerId, id)
+    if (await get().narad!.resendText(peerId, id)) return
+    // A message from before a page refresh: its retry state went with the old page. Send the text again.
+    const old = get().messages[peerId]?.find((m) => m.id === id)
+    if (!old) return
+    set((s) => ({ messages: { ...s.messages, [peerId]: (s.messages[peerId] ?? []).filter((m) => m.id !== id) } }))
+    await get().sendText(peerId, old.body)
   },
 
   async sendClipboard(peerId) {
@@ -798,5 +808,40 @@ async function takeSharedItems(get: () => State) {
     if (files.length || meta.text) get().stage(files, undefined, meta.text || undefined)
   } catch {
     /* nothing staged */
+  }
+}
+
+// ---- chat survives a page refresh ------------------------------------------------------------------------
+// The thread is kept in this tab's sessionStorage: it survives a refresh (and the phone browser reloading a
+// tab it had put to sleep) but goes away with the tab. Nothing is written anywhere longer-lived.
+
+function loadChat(): Record<string, ChatMessage[]> {
+  try {
+    const raw = sessionStorage.getItem(CHAT_KEY)
+    if (!raw) return {}
+    const saved = JSON.parse(raw) as Record<string, ChatMessage[]>
+    // A message still "sending" when the page went away was never confirmed: show it as not sent (Retry works).
+    for (const list of Object.values(saved)) for (const m of list) if (m.status === 'sending') m.status = 'failed'
+    return saved
+  } catch {
+    return {}
+  }
+}
+
+let chatSaveTimer: ReturnType<typeof setTimeout> | undefined
+useStore.subscribe((s, prev) => {
+  if (s.messages === prev.messages) return
+  clearTimeout(chatSaveTimer)
+  chatSaveTimer = setTimeout(() => saveChat(useStore.getState().messages), 300)
+})
+// Write at once when the page is going away (refresh, tab closed, phone putting it to sleep).
+addEventListener('pagehide', () => saveChat(useStore.getState().messages))
+
+function saveChat(messages: Record<string, ChatMessage[]>) {
+  try {
+    const trimmed = Object.fromEntries(Object.entries(messages).map(([peer, list]) => [peer, list.slice(-CHAT_KEEP)]))
+    sessionStorage.setItem(CHAT_KEY, JSON.stringify(trimmed))
+  } catch {
+    /* storage full or unavailable: the thread just will not survive a refresh */
   }
 }

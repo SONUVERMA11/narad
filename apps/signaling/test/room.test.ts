@@ -165,3 +165,48 @@ describe('room liveness', () => {
     expect(a.sent.some((m) => m.includes('"peer-left"') && m.includes('"b"'))).toBe(true)
   })
 })
+
+describe('away: a device in the background is reported away, not gone', () => {
+  const two = () => {
+    const room = new Room('r', 'sabha')
+    const a = sock()
+    const b = sock()
+    room.handle(a, JSON.stringify({ t: 'join', peer: peer('a:1') }))
+    room.handle(b, JSON.stringify({ t: 'join', peer: peer('b:1') }))
+    return { room, a, b }
+  }
+  const lastLeft = (s: { out: unknown[] }) => s.out.filter((m) => (m as { t: string }).t === 'peer-left').at(-1)
+
+  it('a clean leave is an ordinary leave', () => {
+    const { room, a, b } = two()
+    room.leave(a)
+    expect(lastLeft(b)).toEqual({ t: 'peer-left', id: 'a:1' })
+  })
+
+  it('a socket that went quiet is reported away', () => {
+    const { room, b } = two()
+    room.sweep(Date.now() + 60_000)
+    expect(b.out.some((m) => JSON.stringify(m) === JSON.stringify({ t: 'peer-left', id: 'a:1', away: true }))).toBe(true)
+  })
+
+  it('a socket that broke without a goodbye is reported away', () => {
+    const { room, a, b } = two()
+    room.leave(a, true)
+    expect(lastLeft(b)).toEqual({ t: 'peer-left', id: 'a:1', away: true })
+  })
+
+  it('a tab that said it went to the background is reported away however its socket ends', () => {
+    const { room, a, b } = two()
+    expect(room.handle(a, JSON.stringify({ t: 'presence', away: true }))).toBe(true)
+    room.leave(a)
+    expect(lastLeft(b)).toEqual({ t: 'peer-left', id: 'a:1', away: true })
+  })
+
+  it('coming back to the foreground clears it', () => {
+    const { room, a, b } = two()
+    room.handle(a, JSON.stringify({ t: 'presence', away: true }))
+    room.handle(a, JSON.stringify({ t: 'presence', away: false }))
+    room.leave(a)
+    expect(lastLeft(b)).toEqual({ t: 'peer-left', id: 'a:1' })
+  })
+})

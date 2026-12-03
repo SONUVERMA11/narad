@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LEAVE_GRACE, PRESENCE_GRACE, RoomConnection, Signaling } from '../src/signaling'
+import { AWAY_GRACE, LEAVE_GRACE, PRESENCE_GRACE, RoomConnection, Signaling } from '../src/signaling'
 import type { PeerInfo } from '../src/protocol'
 
 class FakeWS {
@@ -92,6 +92,19 @@ describe('signaling client liveness', () => {
     expect(FakeWS.instances.length).toBe(1)
     rc.kick() // "online" / tab visible again
     expect(FakeWS.instances.length).toBe(2)
+    rc.close()
+  })
+
+  it('kick() replaces a socket stuck closing (a phone back from the background) at once', () => {
+    const rc = new RoomConnection('ws://x/ws', me)
+    rc.connect()
+    const ws = last()
+    ws.open()
+    ws.fromServer(joined)
+    ws.readyState = 2 // CLOSING, and its close event never arrives
+    rc.kick()
+    expect(FakeWS.instances.length).toBe(2)
+    expect(rc.status).toBe('connecting')
     rc.close()
   })
 
@@ -280,5 +293,88 @@ describe('signaling blips do not lose devices or signals', () => {
     vi.advanceTimersByTime(1_500)
     expect(s.peers().length).toBe(0)
     s.close()
+  })
+})
+
+describe('a device in the background stays listed as away', () => {
+  const peer: PeerInfo = { id: 'phone:1111', deviceId: 'phone', name: 'Phone', device: { os: 'Android', browser: 'Chrome', type: 'mobile' } }
+  const withPeer = { t: 'joined', room: 'sabha:abc', kind: 'sabha', you: me.id, peers: [peer] }
+
+  beforeEach(() => {
+    FakeWS.instances = []
+    vi.useFakeTimers()
+    vi.stubGlobal('WebSocket', FakeWS)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps an away device for AWAY_GRACE instead of LEAVE_GRACE, then it simply reappears', () => {
+    const s = new Signaling('ws://x/ws', me)
+    s.join('sabha')
+    const ws = last()
+    ws.open()
+    ws.fromServer(withPeer)
+    ws.autoPong = true
+    ws.fromServer({ t: 'peer-left', id: peer.id, away: true }) // its app was minimised
+    expect(s.inBackground(peer.id)).toBe(true)
+    vi.advanceTimersByTime(LEAVE_GRACE * 5)
+    expect(s.peers().map((p) => p.id)).toEqual([peer.id]) // still listed, well past an ordinary leave
+    ws.fromServer({ t: 'peer-joined', peer }) // back, same session id
+    expect(s.inBackground(peer.id)).toBe(false)
+    expect(s.peers().length).toBe(1)
+    s.close()
+  })
+
+  it('removes an away device that never comes back', () => {
+    const s = new Signaling('ws://x/ws', me)
+    s.join('sabha')
+    const ws = last()
+    ws.open()
+    ws.fromServer(withPeer)
+    ws.autoPong = true
+    ws.fromServer({ t: 'peer-left', id: peer.id, away: true })
+    vi.advanceTimersByTime(AWAY_GRACE + 1_000)
+    expect(s.peers().length).toBe(0)
+    expect(s.inBackground(peer.id)).toBe(false)
+    s.close()
+  })
+
+  it('keeps an away device through our own reconnect', () => {
+    const s = new Signaling('ws://x/ws', me)
+    s.join('sabha')
+    const first = last()
+    first.open()
+    first.fromServer(withPeer)
+    first.fromServer({ t: 'peer-left', id: peer.id, away: true })
+    first.onclose?.({}) // our own socket blips
+    vi.advanceTimersByTime(1_000)
+    const second = last()
+    second.open()
+    second.autoPong = true
+    second.fromServer({ ...withPeer, peers: [] }) // the phone is not in the fresh list: still away
+    expect(s.peers().map((p) => p.id)).toEqual([peer.id])
+    expect(s.inBackground(peer.id)).toBe(true)
+    s.close()
+  })
+
+  it('tells the server when this tab goes to the background, and again after a reconnect', () => {
+    const rc = new RoomConnection('ws://x/ws', me)
+    rc.connect()
+    const first = last()
+    first.open()
+    first.fromServer({ t: 'joined', room: 'code:x', kind: 'code', you: me.id, peers: [] })
+    rc.setAway(true)
+    expect(first.sent.at(-1)).toEqual({ t: 'presence', away: true })
+    first.onclose?.({})
+    vi.advanceTimersByTime(1_000)
+    const second = last()
+    second.open()
+    second.fromServer({ t: 'joined', room: 'code:x', kind: 'code', you: me.id, peers: [] })
+    expect(second.sent.map((m) => m.t)).toEqual(['join', 'presence'])
+    rc.setAway(false)
+    expect(second.sent.at(-1)).toEqual({ t: 'presence', away: false })
+    rc.close()
   })
 })
