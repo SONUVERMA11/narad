@@ -284,12 +284,25 @@ export class Signaling extends Emitter<SignalingEvents> {
     for (const rc of this.rooms.values()) rc.kick()
   }
   private readonly onVisible = () => {
+    if (this.unloading) return
     const hidden = pageHidden()
     for (const rc of this.rooms.values()) rc.setAway(hidden)
     if (!hidden) this.onWake()
   }
+  /**
+   * The page is really going (tab closed, refresh, navigation). A closing tab also turns "hidden" on the way
+   * out, which would read as "in the background": say we are not away, so the others drop it promptly.
+   * Minimising an app or switching tabs does not fire pagehide.
+   */
+  private unloading = false
+  private readonly onPageHide = (e: Event) => {
+    if ((e as PageTransitionEvent).persisted) return // kept in the back/forward cache: it may well come back
+    this.unloading = true
+    for (const rc of this.rooms.values()) rc.setAway(false)
+  }
   /** Back from the back/forward cache: sockets were closed while it sat there. */
   private readonly onPageShow = (e: Event) => {
+    this.unloading = false
     if ((e as PageTransitionEvent).persisted) this.onVisible()
   }
 
@@ -302,6 +315,7 @@ export class Signaling extends Emitter<SignalingEvents> {
     if (typeof globalThis.addEventListener === 'function') {
       globalThis.addEventListener('online', this.onWake)
       globalThis.addEventListener('pageshow', this.onPageShow)
+      globalThis.addEventListener('pagehide', this.onPageHide)
     }
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this.onVisible)
@@ -466,6 +480,7 @@ export class Signaling extends Emitter<SignalingEvents> {
     if (typeof globalThis.removeEventListener === 'function') {
       globalThis.removeEventListener('online', this.onWake)
       globalThis.removeEventListener('pageshow', this.onPageShow)
+      globalThis.removeEventListener('pagehide', this.onPageHide)
     }
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', this.onVisible)
