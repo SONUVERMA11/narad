@@ -110,3 +110,20 @@ describe('resume after a dropped connection', () => {
     expect(t.error).toMatch(/receiver lost/)
   })
 })
+
+describe('chat timestamps', () => {
+  it("orders an incoming message by this device's arrival time, not the sender's clock", async () => {
+    const [a, b] = link()
+    const sender = new TransferManager(a, 'b:1')
+    const receiver = new TransferManager(b, 'a:1')
+    const fiveAndHalfHoursAgo = Date.now() - 5.5 * 3600_000 // a sender whose clock is badly behind
+    const got = until<{ ts: number; sentTs?: number; body: string }>(receiver, 'message')
+    const before = Date.now()
+    await sender.sendText('hi', { ts: fiveAndHalfHoursAgo })
+    const m = await got
+    expect(m.body).toBe('hi')
+    expect(m.ts).toBeGreaterThanOrEqual(before)
+    expect(m.ts).toBeLessThanOrEqual(Date.now())
+    expect(m.sentTs).toBe(fiveAndHalfHoursAgo)
+  })
+})

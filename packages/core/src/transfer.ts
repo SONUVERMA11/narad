@@ -47,7 +47,13 @@ export interface ChatMessage {
   peerId: string
   direction: 'in' | 'out'
   body: string
+  /**
+   * When this device sent (out) or received (in) the message, by this device's own clock. Incoming messages are
+   * not stamped with the sender's clock: two devices' clocks can be hours apart, and the chat is ordered by `ts`.
+   */
   ts: number
+  /** Incoming only: the sender's own timestamp, as it claimed it. Informational; never used for ordering. */
+  sentTs?: number
   /** Outgoing only: sending → sent (on the wire) → delivered (the other device confirmed); failed = could not connect. */
   status?: 'sending' | 'sent' | 'delivered' | 'failed'
 }
@@ -335,7 +341,8 @@ export class TransferManager extends Emitter<TransferEvents> {
       case 'text':
         // confirm first, so the sender's tick turns quickly even if showing the message takes a moment
         void this.peer.sendControl({ t: 'text-ack', id: msg.id }).catch(() => {})
-        this.emit('message', { id: msg.id, peerId: this.peerId, direction: 'in', body: msg.body, ts: msg.ts })
+        // ts = arrival on this device, so the chat orders by what this device saw, whatever the sender's clock says
+        this.emit('message', { id: msg.id, peerId: this.peerId, direction: 'in', body: msg.body, ts: Date.now(), sentTs: msg.ts })
         break
       case 'text-ack':
         this.emit('text-ack', msg.id)

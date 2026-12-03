@@ -6,7 +6,7 @@ import { t } from '../i18n'
 import { formatBytes, formatSpeed, formatTime } from '../format'
 
 export function PeerPanel() {
-  const { selected, peers, messages, transfers, lang, select, sendText, sendFiles, sendClipboard, cancelTransfer, toast, retryText, setAutoAccept, setSyncClipboard, removeContact, addShareContact } = useStore()
+  const { selected, peers, messages, transfers, lang, select, sendText, sendFiles, sendClipboard, cancelTransfer, toast, retryText, setAutoAccept, setSyncClipboard, removeContact, addShareContact, showPairCode } = useStore()
   const d = t(lang)
   const peer = peers.find((p) => p.info.id === selected)
   const [text, setText] = useState('')
@@ -57,8 +57,15 @@ export function PeerPanel() {
             )}
           </div>
         </div>
-        {!peer.via.contact && peer.via.share && secure && (
-          <button className="btn-ghost !py-1.5 text-xs" onClick={() => void addShareContact(peer.info.id)} title={d.addContact} data-testid="add-contact">
+        {/* A contact is a secret both devices agree on through a 6-digit code. A share-code session already ran
+            that exchange; a device found nearby has not, so its button starts pairing (a code to enter on the other device). */}
+        {!peer.via.contact && secure && (
+          <button
+            className="btn-ghost !py-1.5 text-xs"
+            onClick={() => (peer.via.share ? void addShareContact(peer.info.id) : showPairCode())}
+            title={peer.via.share ? d.addContact : `${d.addContact}: ${d.pairHint}`}
+            data-testid="add-contact"
+          >
             <Icon name="star" size={13} className="text-sona-400" /> <span className="hidden sm:inline">{d.addContact}</span>
           </button>
         )}
