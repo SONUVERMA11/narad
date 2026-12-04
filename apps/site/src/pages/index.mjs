@@ -1,4 +1,4 @@
-import { APP_LABEL, APP_LD, EMAIL, GITHUB, HOST, ORG, SITE, bi, codeEntry, ctaBand, faqHtml, faqLd, i, ico, openBtn } from '../layout.mjs'
+import { APP_LABEL, APP_LD, EMAIL, GITHUB, HOST, ORG, SITE, WEBSITE, bi, codeEntry, ctaBand, faqHtml, faqLd, i, ico, openBtn } from '../layout.mjs'
 import { stageHtml } from '../stage.mjs'
 
 const FAQ = [
@@ -189,8 +189,8 @@ export default {
   path: '/',
   title: 'Narad: Send Files Online Free, No Sign‑Up. Share Files, Text and Clipboard with a Code',
   llmTitle: 'Narad home',
-  description: 'Free online file sharing: send files of any size, text and your clipboard straight to any device with a 6‑digit code or over Wi‑Fi. No account, end‑to‑end encrypted, nothing stored on a server. iPhone, Android, Windows, Mac.',
+  description: 'Narad: free online file transfer and clipboard. Send files of any size, text and links to any device with a 6‑digit code. No sign‑up, encrypted, nothing stored.',
   body,
   scripts: ['/ribbon.js'],
-  jsonld: [ORG, { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Narad', url: SITE, inLanguage: ['en', 'hi'] }, APP_LD, faqLd(FAQ.map(([q, a]) => [q, a]))],
+  jsonld: [ORG, WEBSITE, APP_LD, faqLd(FAQ.map(([q, a]) => [q, a]))],
 }

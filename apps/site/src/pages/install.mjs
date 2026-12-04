@@ -139,7 +139,7 @@ const body = `
 export default {
   path: '/install',
   title: 'Download Narad App — Install on Android, iPhone, Windows & Mac | Free',
-  description: 'Install Narad as an app on Android, iPhone, iPad, Windows and Mac in a minute, no app store. Own icon and window, Share menu on Android, starts with your computer.',
+  description: 'Download Narad free for Android, iPhone, Windows and Mac: install from your browser in a minute, no app store. Share menu on Android, taskbar and Dock icon.',
   llmTitle: 'Install the Narad app',
   body,
   jsonld: [

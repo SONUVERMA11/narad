@@ -1,0 +1,368 @@
+# Narad — full reference
+
+> Narad (नारद) is a free, browser-based, peer-to-peer way to send files of any size, text, links, clipboard and chat between any two devices (Android, iPhone, Windows, Mac, Linux), with a 6-digit code or over the same Wi-Fi. End-to-end encrypted; nothing is stored on a server; no account. App: narad.invalid/app. Developed by SONU VERMA.
+
+## AirDrop for Windows & Android: Free Cross‑Platform AirDrop Alternative in Your Browser | Narad
+URL: https://narad.invalid/airdrop-alternative
+AirDrop for Windows and Android: send files between iPhone, Android, Windows and Mac in the browser. Free, no app, no account, no size limit, encrypted.
+
+Q: Is there AirDrop for Windows?
+A: Not from Apple. Narad gives Windows the same experience in the browser: open narad.invalid/app on the PC and on the iPhone (same Wi‑Fi), they see each other, drag a file across. No install.
+
+Q: How do I AirDrop from iPhone to Android?
+A: Open Narad on both. On the same Wi‑Fi they appear in each other’s list automatically; otherwise share a 6‑digit code. Photos keep full quality: nothing is recompressed.
+
+Q: Does it work without internet?
+A: On the same Wi‑Fi the bytes go through your router, not the internet. A signaling server is still needed once to introduce the devices; the self‑host edition runs that inside your office for fully offline networks.
+
+Q: Is it as fast as AirDrop?
+A: On the same Wi‑Fi you get your router’s speed, typically 20–80 MB/s. AirDrop uses a direct Wi‑Fi link so it can be faster for huge files between two Apple devices; across platforms it simply does not exist.
+
+Q: Does Narad work on Linux and Chromebook?
+A: Yes. Anything with a modern browser: Chrome, Edge, Firefox, Safari, Brave.
+
+## Online file transfer with Narad
+URL: https://narad.invalid/file-transfer
+Transfer files online between phone, laptop and PC, free. No sign‑up, no size limit, no upload: files go device to device, end‑to‑end encrypted.
+
+Steps:
+1. Open Narad: Open narad.invalid/app on both devices.
+2. Connect: Same Wi‑Fi: devices appear automatically. Elsewhere: share a 6‑digit code.
+3. Send: Pick the file or folder; the other device taps Accept.
+
+Q: Is Narad’s file transfer really free?
+A: Yes. Personal use is free, with no size limit and no account. There is a paid Team plan for organisations that want bigger rooms; transfers between your own devices and with friends stay free.
+
+Q: What is the maximum file size?
+A: There is none. Files stream straight to disk on the receiving device, so the limit is the free space there. 10 GB and 100 GB transfers are normal.
+
+Q: Do I need to install an app?
+A: No. It works in any modern browser at narad.invalid/app. You can install it as an app for a home‑screen icon and the Android Share menu, but you do not have to.
+
+Q: Can I transfer a whole folder?
+A: Yes. Drag a folder in (or use the folder button) and its structure is kept on the other side.
+
+Q: Does the other person need Narad too?
+A: They only need a browser. With a code they open the receive page, type six digits and accept.
+
+Q: What happens if the connection drops?
+A: The transfer pauses and continues from the same byte when the devices reconnect, for up to 10 minutes.
+
+## Transfer files from phone to PC with Narad
+URL: https://narad.invalid/transfer-files-phone-to-pc
+Move photos, videos and files from your Android or iPhone to a Windows PC or laptop without a cable or app. Free, wireless, full quality, encrypted.
+
+Steps:
+1. Open Narad on both: Open narad.invalid/app on the phone and the PC.
+2. Tap the PC on the phone: On the same Wi‑Fi it appears automatically; otherwise use a 6‑digit code.
+3. Send and accept: Pick photos or files on the phone; accept on the PC.
+
+Q: How do I transfer files from phone to PC without USB?
+A: Open narad.invalid/app on both, tap the PC on your phone and pick the files. On the same Wi‑Fi they find each other automatically; otherwise use a 6‑digit code.
+
+Q: Does it reduce photo or video quality?
+A: No. Narad sends the original file, byte for byte. Nothing is re‑encoded or compressed.
+
+Q: Do I need an app on the PC?
+A: No, the browser is enough. You can install Narad as an app on Windows for a taskbar icon if you like.
+
+Q: Can I send hundreds of photos at once?
+A: Yes. Select them all, or send a whole folder from the PC. The progress for each file shows on both screens.
+
+Q: Does this work on a Mac too?
+A: Yes. Mac, Windows, Linux and Chromebook all work the same way in the browser.
+
+## Share files between Android and iPhone with Narad
+URL: https://narad.invalid/android-to-iphone
+Send photos, videos and files from Android to iPhone (and iPhone to Android) at full quality, wirelessly, in the browser. Free, no app, encrypted.
+
+Steps:
+1. Open Narad on both phones: Open narad.invalid/app in Chrome on Android and Safari on iPhone.
+2. Connect: Same Wi‑Fi: tap the other phone. Otherwise share a 6‑digit code.
+3. Send: Pick photos or files; accept on the other phone.
+
+Q: Can I AirDrop from Android to iPhone?
+A: Not with AirDrop itself, which only works between Apple devices. Narad does the same job between Android and iPhone in the browser.
+
+Q: Do both phones need the same Wi‑Fi?
+A: No. On the same Wi‑Fi they find each other automatically; anywhere else, a 6‑digit code connects them over the internet.
+
+Q: Will my photos lose quality?
+A: No. Narad sends the original files, not compressed copies.
+
+Q: Is there an app to install?
+A: No. Safari on iPhone and Chrome on Android are enough. Installing it as an app is optional.
+
+Q: Can I send live photos and long videos?
+A: Yes. Narad sends whatever file you pick, at any size.
+
+## Narad as a WeTransfer alternative
+URL: https://narad.invalid/wetransfer-alternative
+A free WeTransfer alternative with no size limit and no upload: files go straight to the other person’s device, encrypted. No account, nothing stored.
+
+Steps:
+1. Share with code: Open narad.invalid/app, tap Share with code, add files.
+2. Send the code: Share the 6 digits or the link with the recipient.
+3. They accept: Files stream directly to their device.
+
+Q: Is Narad a free WeTransfer alternative?
+A: Yes. It is free for personal use, with no size limit and no account.
+
+Q: Why is there no size limit?
+A: Because nothing is stored on a server. The file goes straight to the receiving device, so the only limit is its free disk space.
+
+Q: Can the recipient download it later?
+A: No. Both devices must be online at the same time. That is the trade for never keeping a copy anywhere.
+
+Q: Is it faster than uploading?
+A: Usually much faster: the file travels once, directly, instead of up to a server and back down.
+
+Q: Can several people receive the same files?
+A: Yes. Everyone who types the code while it is open gets the files over their own encrypted connection.
+
+## How Narad’s peer-to-peer file transfer works
+URL: https://narad.invalid/peer-to-peer-file-transfer
+How browser peer‑to‑peer file transfer works: WebRTC, end‑to‑end encryption, no server storage. Send files device to device with Narad, free.
+
+Q: Is browser P2P file transfer safe?
+A: With Narad, yes: transfers are end‑to‑end encrypted with a fresh key per session, the server never sees content, and you can compare four emojis to rule out interception.
+
+Q: Does peer‑to‑peer work across different networks?
+A: Yes. WebRTC connects devices across the internet; when a network blocks direct connections, an encrypted relay forwards the packets.
+
+Q: Does Narad store my files?
+A: No. Nothing is stored on any server, ever. Files exist only on the two devices.
+
+Q: Which browsers support it?
+A: Current Chrome, Edge, Firefox, Safari and Samsung Internet on Android, iPhone, Windows, Mac and Linux.
+
+Q: What does the server know?
+A: Your IP address, a random session id, a device name and a room hash. Never file names, sizes or content.
+
+## Copy and paste between phone and computer with Narad
+URL: https://narad.invalid/copy-paste-between-devices
+Copy on your phone, paste on your PC (and back): a universal clipboard for Android, iPhone, Windows and Mac. Free, encrypted, no sign‑up.
+
+Steps:
+1. Pair the devices: Pair device on one, enter its code on the other.
+2. Turn on clipboard sync: On each device, switch on clipboard sync for the other.
+3. Copy and paste: Copy on one device; paste on the other.
+
+Q: How do I copy and paste from my phone to my PC?
+A: Pair them once in narad.invalid/app, turn on clipboard sync on both, then copy on the phone and paste on the PC. For a one‑off, tap the clipboard button next to the PC.
+
+Q: Does it work between iPhone and Windows?
+A: Yes. Any combination of iPhone, Android, Windows, Mac and Linux works.
+
+Q: Is my clipboard stored anywhere?
+A: No. Clips go directly between your devices, end‑to‑end encrypted, and are not kept in any history.
+
+Q: Does it sync in the background?
+A: In a browser tab it syncs while Narad is open and focused, because browsers only allow clipboard reading then. The Chrome extension syncs in the background.
+
+## Send text from computer to phone with Narad
+URL: https://narad.invalid/send-text-to-phone
+Send text, links, addresses or notes from your computer to your phone (or back) in a second. No email to yourself, no chat app. Free and encrypted.
+
+Steps:
+1. Open Narad on both: Open narad.invalid/app on the computer and phone.
+2. Paste the text: Click your phone and paste the text into the message box.
+3. Send: Press Enter; it arrives on the phone instantly.
+
+Q: How do I send a link from my PC to my phone?
+A: Open narad.invalid/app on both, click your phone on the PC, paste the link and press Enter. It appears on the phone, ready to open.
+
+Q: Can I send text to someone else’s phone?
+A: Yes. Tap Share with code, paste the text and give them the 6 digits. They type them in any browser.
+
+Q: Is the text stored anywhere?
+A: No. It goes directly between the devices, encrypted, and is not kept on a server.
+
+Q: Does it work from phone to computer too?
+A: Yes, in either direction and between any devices.
+
+## Narad compared with Snapdrop-style tools
+URL: https://narad.invalid/snapdrop-alternative
+Like Snapdrop or PairDrop, Narad shares files between devices in the browser. It also works across networks with a 6‑digit code, syncs clipboard, resumes.
+
+Q: Is Narad like Snapdrop?
+A: On the same Wi‑Fi it works the same way: devices appear on each other’s screen in the browser. It also connects devices on different networks with a code or pairing.
+
+Q: Does Narad work if devices are on different Wi‑Fi?
+A: Yes. Use a 6‑digit code for anyone, or pair your own devices once so they find each other on any network.
+
+Q: Is it free?
+A: Yes, free for personal use, with no account and no size limit.
+
+Q: Does it store files?
+A: No. Like other peer‑to‑peer tools, files go directly between devices; nothing is kept on a server.
+
+## What is Narad
+URL: https://narad.invalid/what-is-narad
+Narad (नारद) is a free, browser‑based app to send files of any size, text and clipboard between devices, peer to peer, encrypted, nothing stored.
+
+Q: What is Narad used for?
+A: Sending files of any size, text, links and clipboard between your own devices or to anyone else, directly and encrypted, from the browser.
+
+Q: Is Narad free?
+A: Yes, free for personal use with no account and no size limit. Organisations can choose a Team plan or self‑host.
+
+Q: Is Narad safe?
+A: Transfers are end‑to‑end encrypted, nothing is stored on a server, and both screens show matching emojis to confirm there is no one in the middle.
+
+Q: Is there a Narad app?
+A: Narad runs in any browser at narad.invalid/app and can be installed as an app on Android, iPhone, Windows and Mac from the browser, plus a Chrome extension.
+
+Q: What does Narad mean?
+A: Narad is the travelling messenger‑sage of Indian mythology, who carries messages between worlds.
+
+## Narad in Hindi (ऑनलाइन फाइल ट्रांसफर)
+URL: https://narad.invalid/hi
+फ़ोन, लैपटॉप और PC के बीच फाइल, टेक्स्ट और क्लिपबोर्ड भेजें। मुफ़्त, कोई साइज़ लिमिट नहीं, कोई अकाउंट नहीं, end‑to‑end encrypted।
+
+Steps:
+1. Narad खोलें: दोनों डिवाइस पर narad.invalid/app खोलें।
+2. जोड़ें: एक ही Wi‑Fi पर अपने‑आप; वरना 6 अंकों का कोड।
+3. भेजें: फाइल चुनें; दूसरी तरफ़ Accept।
+
+Q: क्या Narad मुफ़्त है?
+A: हाँ, निजी इस्तेमाल के लिए पूरी तरह मुफ़्त, कोई साइज़ लिमिट नहीं और कोई अकाउंट नहीं।
+
+Q: फ़ोन से लैपटॉप पर फाइल कैसे भेजें?
+A: दोनों पर narad.invalid/app खोलें, फ़ोन पर लैपटॉप चुनें और फाइल भेजें। एक ही Wi‑Fi पर वे अपने‑आप दिखते हैं, वरना 6 अंकों का कोड इस्तेमाल करें।
+
+Q: क्या मेरी फाइल कहीं store होती है?
+A: नहीं। फाइल सीधे एक डिवाइस से दूसरे पर जाती है, end‑to‑end encrypted, किसी सर्वर पर कुछ नहीं रुकता।
+
+Q: क्या iPhone और Android के बीच चलता है?
+A: हाँ, किसी भी दो डिवाइस के बीच — iPhone, Android, Windows, Mac, Linux।
+
+## Narad home
+URL: https://narad.invalid/
+Narad: free online file transfer and clipboard. Send files of any size, text and links to any device with a 6‑digit code. No sign‑up, encrypted, nothing stored.
+
+Q: Is Narad really free to send files online?
+A: Yes. Personal use is free with no size limit, no account and no ads. Teams pay ₹149 per user per month for shared spaces, priority relays and an admin console.
+
+Q: How do I share a file with someone who does not have Narad?
+A: Open Narad, add the file or text and tap Share with code. Tell them the 6‑digit code; they type it at narad.invalid/receive in any browser. Nothing to install on either side.
+
+Q: Is there a file size limit?
+A: No. Files stream from one device to the other and are written to disk as they arrive, on phones too, so a 20 GB video works as well as a 2 KB note. If the Wi‑Fi drops, the transfer resumes from the last byte.
+
+Q: How do I know the file really arrived?
+A: The sender shows Done only after the receiving device confirms that every byte is written. Each chunk is authenticated and must arrive in order; anything else stops the transfer and resumes it cleanly.
+
+Q: Do both devices need to be online?
+A: Yes. Narad is device to device; there is no cloud copy. That is exactly why nothing is stored anywhere. If a contact is offline you can nudge them with a push notification.
+
+Q: What does the Narad server see?
+A: Your IP address, a random session id, your device name and a hash of the room you are in. Never file names, sizes, text or content: all of that travels inside an AES‑256‑GCM channel between the two devices.
+
+Q: What if my office network blocks it?
+A: Some firewalls block direct connections. Narad then falls back to a relay that only forwards encrypted bytes; it cannot read them. The Team plan includes priority relays.
+
+Q: Does it work on iPhone and Android?
+A: Yes, in Safari and Chrome. There is nothing to install: open narad.invalid/app and add it to your home screen if you like. iPhone, Android, Windows, Mac and Linux all talk to each other.
+
+## Install the Narad app
+URL: https://narad.invalid/install
+Download Narad free for Android, iPhone, Windows and Mac: install from your browser in a minute, no app store. Share menu on Android, taskbar and Dock icon.
+
+Steps:
+1. Open Narad: Open narad.invalid/app in Chrome, Edge or Safari.
+2. Install: Tap Install Narad (Android, Windows, Mac), or Share → Add to Home Screen (iPhone).
+3. Pin it: Pin it to the taskbar or Dock, or find it on your home screen and in the Share menu (Android).
+
+Q: Is the installed Narad a real app?
+A: It is the same Narad, installed by your browser as an app: its own icon, its own window, Start menu / Dock / home‑screen entry, and on Android a place in the Share menu. No app store, no download of an installer, and it updates itself.
+
+Q: Does it keep running in the background?
+A: While its window is open, yes, even minimised or behind other windows: other devices see you and can send to you. When you close it completely, it stops. Phones pause apps that are in the background; Narad then shows you as “Away” to others, keeps their messages waiting, and delivers them the moment you open it again.
+
+Q: How do I uninstall it?
+A: Like any app: long‑press the icon → Uninstall / Remove (Android, iPhone). On a computer open Narad, click ⋮ in its title bar → Uninstall, or remove it from chrome://apps (edge://apps).
+
+Q: Does installing change privacy?
+A: No. Installed or not, files go straight from device to device, end‑to‑end encrypted, and nothing is stored on a server. Installing only gives Narad an icon and a window.
+
+## Online Clipboard: Copy on One Device, Paste on Another (iPhone, Android, Windows, Mac) | Narad
+URL: https://narad.invalid/online-clipboard
+Free online clipboard: copy on your phone, paste on your computer (and back). iPhone, Android, Windows, Mac. End‑to‑end encrypted, nothing stored, no sign‑up.
+
+Q: Is this an online clipboard like a paste site?
+A: No. Paste sites store your text on their server behind a URL. Narad moves the text directly between your devices, encrypted, and keeps nothing. If you want a one‑off paste for someone else, use a share code instead.
+
+Q: Can I sync my clipboard between iPhone and Windows?
+A: Yes. Pair the two devices once (6‑digit code), turn on clipboard sync for that contact on both sides, and anything you copy on one shows up on the other while Narad is open. On a phone the browser needs to be in the foreground to read the clipboard; the Chrome extension on desktop works in the background.
+
+Q: Does clipboard sync send everything I copy?
+A: Only while Narad is focused (web) or the extension is running (Chrome), only to contacts where you turned sync on, and never anything over 200 KB. Passwords copied from a password manager are usually cleared by the manager within seconds; still, turn sync off on shared computers.
+
+Q: Can I send a screenshot from my clipboard?
+A: Yes. Copy an image, press Ctrl/⌘+Shift+V in Narad, and the image goes to the selected device as a file.
+
+## Receive Files with a Code — Narad | Enter 6‑Digit Code, No Account
+URL: https://narad.invalid/receive
+Got a Narad code? Enter the 6‑digit code to receive files, text or clipboard straight from the sender’s device. Encrypted, no account, any browser.
+
+Steps:
+1. Type the code: Enter the 6-digit code at narad.invalid/receive and tap Receive.
+2. Accept: The sender’s device connects directly; tap Accept to save files, text appears instantly.
+3. Add as contact: Optionally keep the sender as a contact to share without codes next time.
+
+Q: Where do I enter a Narad code?
+A: Right here on narad.invalid/receive, or in the Narad app under “Receive”. Type the 6 digits and the app connects to the sender. The code never goes to a server; it only tells both browsers which rendezvous room to meet in.
+
+Q: The code says nobody is sharing.
+A: Codes are live for 15 minutes and only while the sender keeps Narad open. Ask them to tap “Get code” again and read you the new one.
+
+Q: Do I need an account to receive?
+A: No. Nothing to install, nothing to sign up for. Any modern browser on iPhone, Android, Windows, Mac or Linux works.
+
+Q: Can I keep the sender as a contact?
+A: Yes. After the transfer, tap “Add as contact”. From then on you see each other online on any network and can send without codes.
+
+## Send Large Files Online Free — No Size Limit, No Account | Narad
+URL: https://narad.invalid/send-large-files
+Send large files online free with no size limit: 10 GB, 100 GB, whole folders. Device to device, resumes if Wi‑Fi drops, encrypted, no account.
+
+Q: What is the maximum file size I can send?
+A: There is no maximum. Narad streams the file from the sender’s disk to the receiver’s disk in chunks, so a 50 GB video uses the same memory as a photo. The only limit is the receiver’s free disk space.
+
+Q: How fast is it?
+A: On the same Wi‑Fi, typically 20–80 MB/s (your router is the limit). Over the internet it is bounded by the slower side’s upload speed, since the file goes directly between the devices without a server hop.
+
+Q: What happens if the connection drops halfway?
+A: Both sides freeze the transfer. When the devices see each other again (within 10 minutes) Narad resumes from the last byte that arrived. You never restart from zero.
+
+Q: Can I send a whole folder?
+A: Yes. Drag a folder in (or use the folder button). The structure is recreated on the other side. On desktop Chrome and Edge files are written directly to the folder you choose; other browsers download as usual.
+
+Q: Do I need to compress or zip the files first?
+A: No. Send them as they are. Compression would only add a step; the bottleneck is the network, not the file format.
+
+## Share Files with Anyone Using a 6‑Digit Code — Free, No Account | Narad
+URL: https://narad.invalid/share-files-with-anyone
+Share files, folders, text or your clipboard with anyone using a 6‑digit code. They type it in any browser. No account, no size limit, end‑to‑end encrypted.
+
+Steps:
+1. Open Narad: Open narad.invalid/app in any browser.
+2. Add items and get a code: Tap Share with code, add files or text, tap Get code.
+3. Tell them the code: They type the 6 digits at narad.invalid/receive and tap Accept.
+4. Add as contact: Optionally keep each other as contacts to share without codes next time.
+
+Q: Can I share files with someone who doesn’t have an account?
+A: Yes, that is the whole point. Narad has no accounts. You get a 6‑digit code; they type it at narad.invalid/receive in any browser. Neither side installs anything.
+
+Q: Can several people use the same code?
+A: Yes. While the code is open (up to 15 minutes) everyone who types it gets the same files, each over their own encrypted connection. Handy for a meeting room or a classroom.
+
+Q: Is a 6‑digit code safe?
+A: The code only names a rendezvous room that exists for minutes; the content is encrypted end to end between the devices and the server rate‑limits joins. Both sides also see four emojis that must match. For long‑term sharing, add the person as a contact, which upgrades the session with SPAKE2 so the code can never be replayed.
+
+Q: What can I share with a code?
+A: Files of any size, whole folders, text, links, screenshots, or whatever is on your clipboard.
+
+Q: Does the receiver need Wi‑Fi with me?
+A: No. Codes work across the internet. On the same Wi‑Fi you don’t even need a code: devices find each other automatically.

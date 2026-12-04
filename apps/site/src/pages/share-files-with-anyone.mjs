@@ -44,7 +44,7 @@ const body = `
 export default {
   path: '/share-files-with-anyone',
   title: 'Share Files with Anyone Using a 6‑Digit Code — Free, No Account | Narad',
-  description: `Share files, folders, text or your clipboard with anyone: get a 6‑digit code, they type it at ${HOST}/receive. No account, no size limit, end‑to‑end encrypted, nothing stored on a server.`,
+  description: 'Share files, folders, text or your clipboard with anyone using a 6‑digit code. They type it in any browser. No account, no size limit, end‑to‑end encrypted.',
   body,
   jsonld: [crumbs([['Narad', '/'], ['Share files with anyone', '/share-files-with-anyone']]), howTo('Share files with anyone using a Narad code', [['Open Narad', `Open ${APP_LABEL} in any browser.`], ['Add items and get a code', 'Tap Share with code, add files or text, tap Get code.'], ['Tell them the code', `They type the 6 digits at ${HOST}/receive and tap Accept.`], ['Add as contact', 'Optionally keep each other as contacts to share without codes next time.']], 'Share files with anyone, on any device, with a 6-digit code. No account, no size limit, end-to-end encrypted.'), faqLd(FAQ)],
 }

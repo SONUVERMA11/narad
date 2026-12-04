@@ -34,6 +34,8 @@ export const GITHUB = pick('GITHUB_URL', cfg.github).replace(/\/+$/, '')
 const emailRaw = pick('CONTACT_EMAIL', cfg.email)
 export const EMAIL = isAuto(emailRaw) ? `hello@${HOST}` : emailRaw
 export const DEVELOPER = { name: process.env.DEVELOPER_NAME || cfg.developer?.name || '', url: process.env.DEVELOPER_URL || cfg.developer?.url || '' }
+/** Search-engine ownership checks (Google Search Console, Bing Webmaster Tools): the content value of their meta tag. */
+const VERIFY = { google: process.env.GOOGLE_SITE_VERIFICATION || cfg.verify?.google || '', bing: process.env.BING_SITE_VERIFICATION || cfg.verify?.bing || '' }
 
 /** The line under the name. */
 export const TAGLINE = ['Here to there. Nothing in between.', 'यहाँ से वहाँ। बीच में कोई नहीं।']
@@ -96,17 +98,18 @@ export const openBtn = (cls = 'btn btn-primary', e = 'Open Narad', h = 'Narad �
 /** "Download app": the install guide (/install), which hands off to the app's own install sheet. */
 export const downloadBtn = (cls = 'btn') => `<a class="${cls}" href="/install">${i('install')}${bi('Download app', 'ऐप डाउनलोड')}</a>`
 
-export function shell({ path, title, description, body, jsonld = [], ogImage = `${SITE}/brand/og.png`, noindex = false, scripts = [] }, ver = '1') {
+export function shell({ path, title, description, body, jsonld = [], ogImage = `${SITE}/brand/og.png`, noindex = false, scripts = [], lang = 'en' }, ver = '1') {
   const url = SITE + (path === '/' ? '/' : path)
   const ld = jsonld.map((o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`).join('\n')
   const dev = DEVELOPER.name ? (DEVELOPER.url ? `<a href="${DEVELOPER.url}" rel="author">${DEVELOPER.name}</a>` : DEVELOPER.name) : ''
   const navLinks = (extra = '') => NAV.map(([href, e, h]) => `<a href="${href}"${href === path ? ' aria-current="page"' : ''}${extra}>${bi(e, h)}</a>`)
   return `<!doctype html>
 <!-- Narad${DEVELOPER.name ? ` · Developed by ${DEVELOPER.name}` : ''} · ${new Date().toISOString().slice(0, 10)} -->
-<html lang="en" data-app="${APP}">
+<html lang="${lang}" data-app="${APP}">
 <head>
-<meta charset="utf-8" />${DEVELOPER.name ? `\n<meta name="author" content="${DEVELOPER.name}" />` : ''}${noindex ? '\n<meta name="robots" content="noindex" />' : ''}
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta charset="utf-8" />${DEVELOPER.name ? `\n<meta name="author" content="${DEVELOPER.name}" />` : ''}
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />${VERIFY.google ? `\n<meta name="google-site-verification" content="${VERIFY.google}" />` : ''}${VERIFY.bing ? `\n<meta name="msvalidate.01" content="${VERIFY.bing}" />` : ''}
+<meta name="robots" content="${noindex ? 'noindex' : 'index, follow, max-image-preview:large, max-snippet:-1'}" />
 <title>${title}</title>
 <meta name="description" content="${description}" />
 <link rel="canonical" href="${url}" />
@@ -127,7 +130,7 @@ export function shell({ path, title, description, body, jsonld = [], ogImage = `
 <link rel="manifest" href="/site.webmanifest" />
 <link rel="preload" href="/fonts/anek-latin-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="/styles.css?v=${ver}" />
-<script>(function(){var d=document.documentElement;try{if(localStorage.getItem('narad:theme')==='light')d.setAttribute('data-theme','light');}catch(e){}try{d.lang=localStorage.getItem('narad:lang')||(navigator.language.indexOf('hi')===0?'hi':'en');}catch(e){}})();</script>
+<script>(function(){var d=document.documentElement;try{if(localStorage.getItem('narad:theme')==='light')d.setAttribute('data-theme','light');}catch(e){}try{d.lang=localStorage.getItem('narad:lang')||(d.lang==='hi'||navigator.language.indexOf('hi')===0?'hi':'en');}catch(e){}})();</script>
 ${ld}
 </head>
 <body>
@@ -178,6 +181,18 @@ ${body}
         <li><a href="/airdrop-alternative">${bi('AirDrop on Windows and Android', 'Windows और Android पर AirDrop')}</a></li>
         <li><a href="/receive">${bi('Receiving with a code', 'कोड से पाना')}</a></li>
       </ul></div>
+      <div><h4>${bi('Guides', 'गाइड')}</h4><ul>
+        <li><a href="/file-transfer">${bi('Online file transfer', 'ऑनलाइन फाइल ट्रांसफर')}</a></li>
+        <li><a href="/transfer-files-phone-to-pc">${bi('Phone to PC, no cable', 'फ़ोन से PC, बिना केबल')}</a></li>
+        <li><a href="/android-to-iphone">${bi('Android ↔ iPhone', 'Android ↔ iPhone')}</a></li>
+        <li><a href="/copy-paste-between-devices">${bi('Copy paste between devices', 'डिवाइसों के बीच copy paste')}</a></li>
+        <li><a href="/send-text-to-phone">${bi('Send text to your phone', 'फ़ोन पर टेक्स्ट भेजें')}</a></li>
+        <li><a href="/peer-to-peer-file-transfer">${bi('Peer‑to‑peer transfer', 'Peer‑to‑peer ट्रांसफर')}</a></li>
+        <li><a href="/wetransfer-alternative">${bi('WeTransfer alternative', 'WeTransfer का विकल्प')}</a></li>
+        <li><a href="/snapdrop-alternative">${bi('Snapdrop alternative', 'Snapdrop का विकल्प')}</a></li>
+        <li><a href="/what-is-narad">${bi('What is Narad?', 'Narad क्या है?')}</a></li>
+        <li><a href="/hi">हिंदी में</a></li>
+      </ul></div>
       <div><h4>${bi('Product', 'प्रोडक्ट')}</h4><ul>
         <li><a href="${APP}" data-app-link>${bi('Web app', 'Web app')}</a></li>
         <li><a href="/install">${bi('Download the app', 'ऐप डाउनलोड करें')}</a></li>
@@ -209,9 +224,17 @@ ${body}
 }
 
 /** Shared JSON-LD blocks */
-export const ORG = { '@context': 'https://schema.org', '@type': 'Organization', name: 'Narad', url: SITE, logo: `${SITE}/brand/icon-512.png`, email: EMAIL, sameAs: [GITHUB] }
+/** The names people (and AI answer engines) use for Narad: one entity, so brand searches resolve to this site. */
+export const NAMES = ['Narad', 'Narad app', 'नारद', 'Narad file sharing', 'Narad file transfer', 'Narad online clipboard']
+export const ORG = {
+  '@context': 'https://schema.org', '@type': 'Organization', '@id': `${SITE}/#org`, name: 'Narad', alternateName: NAMES.slice(1), url: SITE,
+  logo: `${SITE}/brand/icon-512.png`, email: EMAIL, sameAs: [GITHUB],
+  description: 'Narad makes free, browser-based, peer-to-peer file transfer and an online clipboard: send files of any size, text and clipboard between any devices, end-to-end encrypted, nothing stored on a server.',
+  ...(DEVELOPER.name ? { founder: { '@type': 'Person', name: DEVELOPER.name } } : {}),
+}
+export const WEBSITE = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${SITE}/#website`, name: 'Narad', alternateName: NAMES.slice(1), url: SITE, inLanguage: ['en', 'hi'], publisher: { '@id': `${SITE}/#org` } }
 export const APP_LD = {
-  '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Narad', url: APP_ABS, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any (web browser), Chrome extension',
+  '@context': 'https://schema.org', '@type': ['SoftwareApplication', 'WebApplication'], '@id': `${SITE}/#app`, name: 'Narad', alternateName: NAMES.slice(1), url: APP_ABS, applicationCategory: 'UtilitiesApplication', applicationSubCategory: 'File transfer', operatingSystem: 'Android, iOS, Windows, macOS, Linux, ChromeOS (any modern browser); Chrome extension', browserRequirements: 'Requires a modern browser with WebRTC', publisher: { '@id': `${SITE}/#org` },
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
   description: 'Free online file sharing: send files of any size, text and your clipboard to any device with a 6-digit code. End-to-end encrypted, peer-to-peer, nothing stored on a server.',
   featureList: ['Send files online with a 6-digit code', 'No account or sign-up', 'No file size limit', 'End-to-end encryption (AES-256-GCM)', 'Online clipboard sync between devices', 'Works on Windows, macOS, Linux, Android, iPhone browsers', 'Resumes after Wi-Fi drops', 'Delivery confirmed by the receiving device'],

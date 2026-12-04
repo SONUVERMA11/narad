@@ -35,7 +35,7 @@ const body = `
 export default {
   path: '/receive',
   title: 'Receive Files with a Code — Narad | Enter 6‑Digit Code, No Account',
-  description: 'Got a Narad code? Enter the 6‑digit code to receive files, text or clipboard directly from the sender’s device. End‑to‑end encrypted, no account, works in any browser.',
+  description: 'Got a Narad code? Enter the 6‑digit code to receive files, text or clipboard straight from the sender’s device. Encrypted, no account, any browser.',
   body,
   jsonld: [crumbs([['Narad', '/'], ['Receive', '/receive']]), howTo('Receive files with a Narad code', [['Type the code', `Enter the 6-digit code at ${HOST}/receive and tap Receive.`], ['Accept', 'The sender’s device connects directly; tap Accept to save files, text appears instantly.'], ['Add as contact', 'Optionally keep the sender as a contact to share without codes next time.']], 'Receive files from any device with a 6-digit Narad code, end-to-end encrypted, no account.'), faqLd(FAQ)],
 }

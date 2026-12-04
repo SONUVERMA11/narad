@@ -39,7 +39,7 @@ const body = `
 export default {
   path: '/online-clipboard',
   title: 'Online Clipboard: Copy on One Device, Paste on Another (iPhone, Android, Windows, Mac) | Narad',
-  description: 'Free online clipboard that syncs between your phone and computer, end‑to‑end encrypted, nothing stored. Copy on iPhone or Android, paste on Windows or Mac. Send text, links and screenshots to any device with a code.',
+  description: 'Free online clipboard: copy on your phone, paste on your computer (and back). iPhone, Android, Windows, Mac. End‑to‑end encrypted, nothing stored, no sign‑up.',
   body,
   jsonld: [crumbs([['Narad', '/'], ['Online clipboard', '/online-clipboard']]), faqLd(FAQ)],
 }

@@ -45,7 +45,7 @@ const body = `
 export default {
   path: '/send-large-files',
   title: 'Send Large Files Online Free — No Size Limit, No Account | Narad',
-  description: 'Send large files online for free with no size limit: 10 GB, 100 GB, whole folders. Direct device‑to‑device, resumes after Wi‑Fi drops, end‑to‑end encrypted, nothing stored. No account.',
+  description: 'Send large files online free with no size limit: 10 GB, 100 GB, whole folders. Device to device, resumes if Wi‑Fi drops, encrypted, no account.',
   body,
   jsonld: [crumbs([['Narad', '/'], ['Send large files', '/send-large-files']]), faqLd(FAQ)],
 }

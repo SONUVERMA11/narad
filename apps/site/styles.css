@@ -483,7 +483,7 @@ main > .article { padding-bottom:104px }
 /* ---------- footer ---------- */
 .site-footer { margin-top:124px; border-top:1px solid var(--line); padding:60px 0 36px; font-size:16px; color:var(--muted) }
 .article + .site-footer, main:has(> .article:last-child) + .site-footer { margin-top:0 }
-.foot-grid { display:grid; grid-template-columns:2.2fr 1fr 1fr 1fr; gap:36px }
+.foot-grid { display:grid; grid-template-columns:1.8fr 1fr 1fr 1fr 1fr; gap:32px }
 .foot-grid h4 { margin:0 0 14px; font-size:15.5px; font-weight:650; font-stretch:100%; letter-spacing:0; color:var(--ink) }
 .foot-grid ul { list-style:none; margin:0; padding:0; display:grid; gap:10px }
 .foot-grid a:hover { color:var(--ink) }

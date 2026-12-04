@@ -44,7 +44,7 @@ const body = `
 export default {
   path: '/airdrop-alternative',
   title: 'AirDrop for Windows & Android: Free Cross‑Platform AirDrop Alternative in Your Browser | Narad',
-  description: 'AirDrop alternative that works between iPhone, Android, Windows, Mac and Linux. Same Wi‑Fi: devices find each other instantly. Anywhere else: a 6‑digit code. No app, no account, no size limit, end‑to‑end encrypted.',
+  description: 'AirDrop for Windows and Android: send files between iPhone, Android, Windows and Mac in the browser. Free, no app, no account, no size limit, encrypted.',
   body,
   jsonld: [crumbs([['Narad', '/'], ['AirDrop alternative', '/airdrop-alternative']]), faqLd(FAQ)],
 }
