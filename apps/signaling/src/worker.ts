@@ -58,6 +58,12 @@ export default {
  * (origin.ts); it becomes the host this request came in on, so the same upload is right on every domain.
  */
 async function bundled(req: Request, assets: Fetcher, url: URL): Promise<Response> {
+  // Search-engine ownership files (Google Search Console's googleXXXX.html) must answer at their exact address:
+  // the clean-URL redirect (.html → no extension) makes the check fail. Serve the file's content there directly.
+  if (/^\/google[0-9a-f]{8,32}\.html$/.test(url.pathname)) {
+    const file = await assets.fetch(new Request(new URL(url.pathname.slice(0, -'.html'.length), url), req))
+    if (file.ok) return new Response(await file.text(), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } })
+  }
   const res = await assets.fetch(req)
   const site = siteFor(url.protocol.slice(0, -1), url.host)
   if (!site || !res.body || !isOriginType(res.headers.get('content-type'))) return res
