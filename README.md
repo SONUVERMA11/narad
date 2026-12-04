@@ -19,6 +19,15 @@
 </p>
 
 <p align="center">
+  <a href="https://narad.naradapp.workers.dev/"><b>▶ Try Narad live: narad.naradapp.workers.dev</b></a><br>
+  <a href="https://narad.naradapp.workers.dev/file-transfer">Online file transfer</a> ·
+  <a href="https://narad.naradapp.workers.dev/online-clipboard">Online clipboard</a> ·
+  <a href="https://narad.naradapp.workers.dev/send-large-files">Send large files</a> ·
+  <a href="https://narad.naradapp.workers.dev/airdrop-alternative">AirDrop for Windows &amp; Android</a> ·
+  <a href="https://narad.naradapp.workers.dev/install">Download the app</a>
+</p>
+
+<p align="center">
   <a href="#-quick-start">Quick start</a> ·
   <a href="#-features">Features</a> ·
   <a href="#-how-it-works">How it works</a> ·
