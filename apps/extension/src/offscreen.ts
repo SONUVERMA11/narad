@@ -56,6 +56,13 @@ async function boot() {
   })
   narad.on('incoming', (transfer, decision) => {
     const from = peerName(transfer.peerId)
+    // Live and view-once shares are only shown in the web app's viewer, never saved; the extension has no viewer,
+    // so it must not download them as ordinary files.
+    if (transfer.opts) {
+      decision.reject()
+      void toBackground({ type: 'notify', id: `incoming:${transfer.id}`, title: `${from} shared something ${transfer.opts.mode === 'once' ? 'to view once' : 'live'}`, message: 'Open Narad in your browser and use the code there to view it.' })
+      return
+    }
     const peer = state.peers.find((p) => p.info.id === transfer.peerId)
     if (peer?.via.contact?.autoAccept) return accept(transfer, decision)
     pending.set(transfer.id, decision)

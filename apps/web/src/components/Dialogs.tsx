@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import QRCode from 'qrcode'
 import { Icon } from '@narad/icons'
+import type { ShareMode } from '@narad/core'
 import { APP_URL, SITE_HOST, useStore } from '../store'
 import { t } from '../i18n'
 import { QrScanner } from './Scanner'
@@ -224,11 +225,20 @@ export function SpacesDialog() {
 }
 
 export function ShareDialog() {
-  const { dialog, openDialog, lang, share, startShare, stopShare, shareLink, toast, tray, stage, unstage, setTrayText, clearTray } = useStore()
+  const { dialog, openDialog, lang, share, startShare, stopShare, shareLink, toast, tray, stage, unstage, setTrayText, clearTray, transfers } = useStore()
   const d = t(lang)
   const fileInput = useRef<HTMLInputElement>(null)
   const dirInput = useRef<HTMLInputElement>(null)
+  const [mode, setMode] = useState<ShareMode>('download')
+  const [allowDownload, setAllowDownload] = useState(false)
   if (dialog !== 'share') return null
+  const modes: { id: ShareMode; label: string; hint: string; icon: Parameters<typeof Icon>[0]['name'] }[] = [
+    { id: 'download', label: d.modeDownload, hint: d.modeDownloadHint, icon: 'download' },
+    { id: 'live', label: d.modeLive, hint: d.modeLiveHint, icon: 'globe' },
+    { id: 'once', label: d.modeOnce, hint: d.modeOnceHint, icon: 'flame' },
+  ]
+  /** Peers who opened a view-once item of the current share. */
+  const seenBy = new Set(Object.values(transfers).filter((x) => x.direction === 'send' && x.opts && (x.viewed?.length ?? 0) > 0).map((x) => x.peerId))
   const close = () => openDialog(undefined)
   const addFiles = (list: FileList | null, withPaths = false) => {
     if (!list) return
@@ -247,7 +257,7 @@ export function ShareDialog() {
           onSubmit={(e) => {
             e.preventDefault()
             // An empty tray is fine: the code then just connects the two devices and either side can send.
-            startShare({ files: tray.files, paths: tray.paths, text: tray.text })
+            startShare({ files: tray.files, paths: tray.paths, text: tray.text, opts: mode === 'download' ? undefined : { mode, allowDownload: mode === 'live' && allowDownload } })
             clearTray()
           }}
         >
@@ -274,6 +284,32 @@ export function ShareDialog() {
             </ul>
           )}
           {empty && <p className="text-xs text-ash-dim">{d.shareEmptyHint}</p>}
+          <fieldset className="space-y-2" data-testid="share-mode">
+            <legend className="eyebrow mb-1">{d.modeLabel}</legend>
+            <div className="grid grid-cols-3 gap-1.5" role="radiogroup">
+              {modes.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === m.id}
+                  className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-2 text-xs font-semibold transition ${mode === m.id ? 'border-accent-400 bg-accent-400/15 text-ivory' : 'border-line/10 text-ash hover:text-ivory'}`}
+                  onClick={() => setMode(m.id)}
+                  data-testid={`share-mode-${m.id}`}
+                >
+                  <Icon name={m.icon} size={16} /> {m.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-ash">{modes.find((m) => m.id === mode)!.hint}</p>
+            {mode === 'live' && (
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-ash">
+                <input type="checkbox" className="accent-accent-400" checked={allowDownload} onChange={(e) => setAllowDownload(e.target.checked)} data-testid="share-allow-download" />
+                {d.allowDownload}
+              </label>
+            )}
+            {mode !== 'download' && <p className="text-[11px] text-ash-dim">{d.liveNote}</p>}
+          </fieldset>
           <button className="btn-primary w-full py-3" type="submit" data-testid="share-start">
             <Icon name="sparkles" size={15} /> {d.shareStart}
           </button>
@@ -294,11 +330,19 @@ export function ShareDialog() {
             ) : (
               <ul className="mt-2 space-y-1" data-testid="share-sent">
                 {share.sent.map((s) => (
-                  <li key={s.peerId} className="flex items-center gap-2 text-ivory"><Icon name="checkCircle" size={13} className="text-accent-300" /> {d.shareSentTo} {s.name}</li>
+                  <li key={s.peerId} className="flex items-center gap-2 text-ivory">
+                    <Icon name="checkCircle" size={13} className="text-accent-300" /> {d.shareSentTo} {s.name}
+                    {seenBy.has(s.peerId) && <span className="pill-dim ml-auto px-1.5 py-0.5 text-[10px]" data-testid="share-seen">{d.seen}</span>}
+                  </li>
                 ))}
               </ul>
             )}
           </div>
+          {share.opts && (
+            <div className="pill-neel mx-auto" data-testid="share-live-badge">
+              <Icon name={share.opts.mode === 'live' ? 'globe' : 'flame'} size={12} /> {share.opts.mode === 'live' ? d.liveSharing : d.modeOnceHint}
+            </div>
+          )}
           <button className="btn-ghost w-full" onClick={stopShare} data-testid="share-stop">{d.shareStop}</button>
         </div>
       )}

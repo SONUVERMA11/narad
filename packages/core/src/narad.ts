@@ -11,11 +11,11 @@ import { publicIPv4 } from './network'
 import { randomPairCode } from './pake'
 import { runPairing } from './pairing'
 import { PeerConnection, type PeerState } from './peer'
-import type { DeviceInfo, PeerInfo, SignalData } from './protocol'
+import type { DeviceInfo, PeerInfo, ShareOpts, SignalData } from './protocol'
 import { routeSignal } from './route'
 import { Signaling, type RoomStatus } from './signaling'
 import { newSpace, spaceRoomId, spaces as spaceStore, type Space } from './spaces'
-import { TransferManager, type ChatMessage, type IncomingDecision, type PausedEntry, type Transfer } from './transfer'
+import { TransferManager, type ChatMessage, type IncomingDecision, type PausedEntry, type SendOptions, type Transfer } from './transfer'
 
 export interface NaradOptions {
   /** `wss://host/ws`, or a relative address such as `/ws` for "the host this page came from" (see resolveSignalingUrl). */
@@ -82,10 +82,12 @@ export interface ShareItems {
   files?: File[]
   paths?: (string | undefined)[]
   text?: string
+  /** Live or view-once share (default: an ordinary download). Live shares are taken back from everyone on stop(). */
+  opts?: ShareOpts
 }
 export interface ShareHandle {
   code: string
-  /** Stop handing out the items and leave the share room. Existing connections stay. */
+  /** Stop handing out the items and leave the share room. Existing connections stay; a live share is taken back. */
   stop: () => void
 }
 /** How long a share code keeps serving new receivers. */
@@ -346,8 +348,8 @@ export class Narad extends Emitter<NaradEvents> {
     })
   }
 
-  async sendFiles(peerId: string, files: File[], paths?: (string | undefined)[]): Promise<Transfer> {
-    return (await this.connect(peerId)).sendFiles(files, paths)
+  async sendFiles(peerId: string, files: File[], paths?: (string | undefined)[], opts?: SendOptions): Promise<Transfer> {
+    return (await this.connect(peerId)).sendFiles(files, paths, opts)
   }
   /**
    * Send a chat message. It is shown at once ('sending'), then marked 'sent' and 'delivered' as the other device
@@ -470,6 +472,14 @@ export class Narad extends Emitter<NaradEvents> {
   cancel(peerId: string, transferId: string): void {
     this.managers.get(peerId)?.cancel(transferId)
   }
+  /** End a live share of one transfer: the receiver deletes it. */
+  revoke(peerId: string, transferId: string): void {
+    this.managers.get(peerId)?.revoke(transferId)
+  }
+  /** Receiver: a view-once file was opened (and deleted here); tells the sender. */
+  markViewed(peerId: string, transferId: string, index: number): void {
+    this.managers.get(peerId)?.markViewed(transferId, index)
+  }
   manager(peerId: string): TransferManager | undefined {
     return this.managers.get(peerId)
   }
@@ -543,6 +553,9 @@ export class Narad extends Emitter<NaradEvents> {
     this.joinMeta(key, { kind: 'share', code })
     const served = new Set<string>()
     let stopped = false
+    // Live / view-once: everything (text too) goes as one transfer the receiver can be made to delete.
+    const live = items.opts && items.opts.mode !== 'download' ? items.opts : undefined
+    const given: { peerId: string; id: string }[] = []
     const serve = async (peerId: string) => {
       if (served.has(peerId) || stopped) return
       served.add(peerId)
@@ -550,8 +563,20 @@ export class Narad extends Emitter<NaradEvents> {
       try {
         const tm = await this.connect(peerId)
         this.sharePairing(peerId, 'A', code)
-        if (items.text?.trim()) await tm.sendText(items.text)
-        if (items.files?.length) await tm.sendFiles(items.files, items.paths)
+        if (live) {
+          const files = [...(items.files ?? [])]
+          const paths = [...(items.paths ?? files.map(() => undefined))]
+          const text = files.map(() => false)
+          if (items.text?.trim()) {
+            files.unshift(new File([items.text], 'Text.txt', { type: 'text/plain' }))
+            paths.unshift(undefined)
+            text.unshift(true)
+          }
+          if (files.length) given.push({ peerId, id: tm.sendFiles(files, paths, { share: live, text }).id })
+        } else {
+          if (items.text?.trim()) await tm.sendText(items.text)
+          if (items.files?.length) await tm.sendFiles(items.files, items.paths)
+        }
         this.emit('share', { code, event: 'sent', peerId, name: remote?.name })
       } catch (err) {
         served.delete(peerId)
@@ -568,6 +593,8 @@ export class Narad extends Emitter<NaradEvents> {
       off()
       clearTimeout(timer)
       this.leaveMeta(key)
+      // Expiry only stops new receivers. Stopping a live share takes it back from everyone who has it.
+      if (live && reason === 'stopped') for (const g of given) this.revoke(g.peerId, g.id)
       this.emit('share', { code, event: 'stopped', reason })
     }
     const timer = setTimeout(() => stop('expired'), SHARE_TTL)

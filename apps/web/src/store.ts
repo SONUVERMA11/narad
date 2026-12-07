@@ -1,11 +1,12 @@
 import { create } from 'zustand'
 import {
   getSetting, naradId, Narad, parseSpaceLink, setSetting, spaceLink,
-  type ChatMessage, type Contact, type ContactView, type FileMeta, type IncomingDecision, type PeerInfo, type PeerView, type RoomStatus, type ShareHandle, type ShareItems, type SinkFactory, type SpaceView, type Transfer,
+  type ChatMessage, type Contact, type ContactView, type FileMeta, type IncomingDecision, type PeerInfo, type PeerView, type RoomStatus, type ShareHandle, type ShareItems, type ShareOpts, type SinkFactory, type SpaceView, type Transfer,
 } from '@narad/core'
 import { t, type Lang } from './i18n'
 import { hasFsAccess, memorySinks, pickDiskSinks, triggerDownload } from './sinks'
 import { forceOpfs, hasOpfs, OPFS_MIN_BYTES, opfsHasRoom, opfsSinks, sweepOpfs } from './opfs'
+import { backgroundKeepAlive } from './background'
 
 export interface ReceivedFile {
   meta: FileMeta
@@ -13,6 +14,8 @@ export interface ReceivedFile {
   savedToDisk: boolean
   /** Where the bytes went while receiving: a folder the user picked, the browser's private disk area, or memory. */
   via: 'picker' | 'opfs' | 'memory'
+  /** A live or view-once file that is gone: the sender stopped sharing, left, or it was viewed once. */
+  wiped?: 'revoked' | 'ended' | 'viewed'
 }
 /** Things picked/dropped/pasted/shared before a destination is chosen. */
 export interface Tray {
@@ -64,7 +67,13 @@ interface State {
   dragging: boolean
   dialog?: 'pair' | 'spaces' | 'share' | 'receive' | 'room' | 'scan' | 'contacts' | 'install'
   pairing: PairingState
-  share?: { code: string; status: 'open' | 'stopped' | 'expired'; summary: string; sent: { peerId: string; name: string }[] }
+  share?: { code: string; status: 'open' | 'stopped' | 'expired'; summary: string; sent: { peerId: string; name: string }[]; opts?: ShareOpts }
+  /** The live / view-once viewer: which received file is open. */
+  viewer?: { transferId: string; index: number }
+  openViewer: (transferId: string, index: number) => void
+  closeViewer: () => void
+  /** Sender: end the live share of one transfer (the receiver deletes it). */
+  revokeTransfer: (t: Transfer) => void
   receive?: { code: string; status: 'joining' | 'connected' | 'error'; peerId?: string; message?: string }
 
   init: () => Promise<void>
@@ -190,6 +199,10 @@ export const useStore = create<State>((set, get) => ({
     narad.on('ready', (me) => set({ me, myId: naradId(me.name, me.deviceId) }))
     narad.on('peers', (peers) => {
       set({ peers })
+      // A live share lasts while its sender is around: once the sender is gone for good, delete what it showed us.
+      const present = new Set(peers.map((p) => p.info.id))
+      for (const t of Object.values(get().transfers))
+        if (t.direction === 'receive' && t.opts?.mode === 'live' && !present.has(t.peerId) && get().received[t.id]?.some((f) => !f.wiped)) wipe(set, t.id, 'ended')
       const sel = get().selected
       if (sel && !peers.some((p) => p.info.id === sel)) set({ selected: undefined })
       const multi = get().multi.filter((id) => peers.some((p) => p.info.id === id))
@@ -214,18 +227,37 @@ export const useStore = create<State>((set, get) => ({
         return { rooms, networkTag: narad.networkTag() }
       }),
     )
-    narad.on('transfer', (t) =>
+    narad.on('transfer', (t) => {
       set((s) => ({
         transfers: { ...s.transfers, [t.id]: { ...t } },
         incoming: t.status === 'pending' ? s.incoming : s.incoming.filter((i) => i.transfer.id !== t.id),
-      })),
-    )
+      }))
+      if (t.direction === 'receive' && t.revoked) wipe(set, t.id, 'revoked') // the sender stopped the live share
+    })
     narad.on('incoming', (transfer, decision) => {
       const peer = narad.peers().find((p) => p.info.id === transfer.peerId)
-      if (peer?.via.contact?.autoAccept) {
+      const d = t(get().lang)
+      // Live and view-once: held in memory only, never written to disk, nothing to ask: the sender chose to show it,
+      // and opening it is up to this side.
+      if (transfer.opts) {
+        if (transfer.bytesTotal > liveMemoryMax()) {
+          decision.reject()
+          return get().toast(d.liveTooBig, 'error')
+        }
+        set((s) => ({ received: { ...s.received, [transfer.id]: transfer.files.map((meta) => ({ meta, savedToDisk: false, via: 'memory' as const })) } }))
+        decision.accept(memorySinks((blob, meta) => storeBlob(set, transfer.id, meta, blob)))
+        get().select(transfer.peerId)
+        get().toast(`${peer?.info.name ?? ''}: ${transfer.opts.mode === 'once' ? d.onceArrived : d.liveArrived}`, 'info')
+        notify(`${peer?.info.name ?? 'Someone'}: ${transfer.opts.mode === 'once' ? d.onceArrived : d.liveArrived}`)
+        return
+      }
+      // A share code this device typed in: start at once and save when done, no prompt.
+      const fromMyCode = !!peer?.via.share && joinedCodes.has(peer.via.share)
+      if (fromMyCode || peer?.via.contact?.autoAccept) {
         void bufferSinks(set, transfer).then((buffered) => {
           if (!buffered) return set((s) => ({ incoming: [...s.incoming, { transfer, decision }] })) // no room: let the user decide
           set((s) => ({ received: { ...s.received, [transfer.id]: transfer.files.map((meta) => ({ meta, savedToDisk: false, via: buffered.via })) } }))
+          if (fromMyCode) autoSave.add(transfer.id)
           decision.accept(buffered.sinks)
           get().toast(`⬇ ${peer.info.name}: ${transfer.files.map((f) => f.name).join(', ')}`)
         })
@@ -259,11 +291,16 @@ export const useStore = create<State>((set, get) => ({
         set({ pendingClip: { body, from } }) // no focus: apply when the user comes back
       }
     })
-    narad.on('complete', (t) => {
-      if (t.direction === 'receive') {
-        const inMemory = (get().received[t.id] ?? []).filter((f) => f.blob && !f.savedToDisk)
-        if (inMemory.length === 1) triggerDownload(inMemory[0]!.blob!, inMemory[0]!.meta.name)
-      }
+    narad.on('complete', (tr) => {
+      // finished while the app was in the background: say so
+      if (document.visibilityState === 'hidden') notify(`✓ ${tr.files.map((f) => (f.kind === 'text' ? 'Text' : f.name)).join(', ')}`)
+      if (tr.direction !== 'receive' || tr.opts) return // live / view-once: shown, never saved by themselves
+      const inMemory = (get().received[tr.id] ?? []).filter((f) => f.blob && !f.savedToDisk)
+      if (autoSave.delete(tr.id)) {
+        // From a code this device typed: everything goes straight to Downloads. Browsers throttle bursts: space them.
+        inMemory.forEach((f, i) => setTimeout(() => triggerDownload(f.blob!, f.meta.name), i * 350))
+        if (inMemory.length) get().toast(`✓ ${t(get().lang).savedToDownloads} (${inMemory.length})`, 'success')
+      } else if (inMemory.length === 1) triggerDownload(inMemory[0]!.blob!, inMemory[0]!.meta.name)
     })
     set({ narad })
     ;(window as unknown as { __narad: Narad }).__narad = narad // dev/test hook
@@ -271,6 +308,21 @@ export const useStore = create<State>((set, get) => ({
     void sweepOpfs()
     setInterval(() => void sweepOpfs(), 15 * 60_000)
     keepAwakeWhileTransferring()
+    backgroundKeepAlive({
+      progress: () => {
+        const moving = Object.values(get().transfers).filter((x) => x.status === 'active')
+        if (!moving.length) return undefined
+        const total = moving.reduce((a, x) => a + x.bytesTotal, 0)
+        const done = moving.reduce((a, x) => a + x.bytesDone, 0)
+        return { direction: moving.some((x) => x.direction === 'send') ? 'send' : 'receive', pct: total ? Math.floor((done / total) * 100) : 0 }
+      },
+      subscribe: (fn) => useStore.subscribe((s, prev) => s.transfers !== prev.transfers && fn()),
+      labels: () => {
+        const d = t(get().lang)
+        return { sending: `Narad · ${d.bgSending}`, receiving: `Narad · ${d.bgReceiving}`, hint: d.bgHint }
+      },
+      icon: `${import.meta.env.BASE_URL}icon-192.png`,
+    })
     if (new URLSearchParams(location.search).has('share-target')) void takeSharedItems(get)
     if (narad.clipboardSyncActive()) startClipboardWatcher(get)
     void initPush(get, set)
@@ -592,7 +644,25 @@ export const useStore = create<State>((set, get) => ({
     shareHandle = handle
     const n = items.files?.length ?? 0
     const summary = [n ? (n === 1 ? items.files![0]!.name : `${n} files`) : '', items.text?.trim() ? `“${items.text.trim().slice(0, 40)}${items.text.trim().length > 40 ? '…' : ''}”` : ''].filter(Boolean).join(' + ')
-    set({ dialog: 'share', share: { code: handle.code, status: 'open', summary: summary || t(get().lang).shareConnectOnly, sent: [] } })
+    set({ dialog: 'share', share: { code: handle.code, status: 'open', summary: summary || t(get().lang).shareConnectOnly, sent: [], opts: items.opts } })
+  },
+  openViewer(transferId, index) {
+    const f = get().received[transferId]?.find((x) => x.meta.index === index)
+    if (f?.blob && !f.wiped) set({ viewer: { transferId, index } })
+  },
+  closeViewer() {
+    const v = get().viewer
+    if (!v) return
+    set({ viewer: undefined })
+    const tr = get().transfers[v.transferId]
+    // View once: the look is over. Delete it here and tell the sender it was seen.
+    if (tr?.opts?.mode === 'once') {
+      wipe(set, v.transferId, 'viewed', v.index)
+      get().narad?.markViewed(tr.peerId, tr.id, v.index)
+    }
+  },
+  revokeTransfer(tr) {
+    get().narad?.revoke(tr.peerId, tr.id)
   },
   stopShare() {
     shareHandle?.stop()
@@ -601,6 +671,7 @@ export const useStore = create<State>((set, get) => ({
   },
   async joinShare(code) {
     const clean = code.replace(/\D/g, '')
+    joinedCodes.add(clean) // before joining: the sender starts sending the moment we arrive
     set({ dialog: 'receive', receive: { code: clean, status: 'joining' } })
     try {
       const peerId = await get().narad!.joinShare(clean)
@@ -674,9 +745,33 @@ function startClipboardWatcher(get: () => State) {
 
 function storeBlob(set: (fn: (s: State) => Partial<State>) => void, transferId: string, meta: FileMeta, blob: Blob) {
   set((s) => ({
-    received: { ...s.received, [transferId]: (s.received[transferId] ?? []).map((f) => (f.meta.index === meta.index ? { ...f, blob } : f)) },
+    // a file already wiped (live share ended while it was still arriving) stays gone
+    received: { ...s.received, [transferId]: (s.received[transferId] ?? []).map((f) => (f.meta.index === meta.index && !f.wiped ? { ...f, blob } : f)) },
   }))
 }
+
+/**
+ * Codes this device typed in (or opened from a link). Whatever the other side of such a session sends is accepted and
+ * saved without asking: typing the code was the consent. Only the receiving side: a sender does not auto-accept
+ * whatever strangers who learned its code might push back.
+ */
+const joinedCodes = new Set<string>()
+/** Transfers accepted that way: saved to Downloads as soon as they complete. */
+const autoSave = new Set<string>()
+
+/** Delete what this device holds of a live / view-once transfer (all files, or one). */
+function wipe(set: (fn: (s: State) => Partial<State>) => void, transferId: string, reason: NonNullable<ReceivedFile['wiped']>, index?: number) {
+  set((s) => {
+    const files = s.received[transferId]
+    if (!files) return {}
+    const next = files.map((f) => (index === undefined || f.meta.index === index ? { ...f, blob: undefined, wiped: f.wiped ?? reason } : f))
+    const viewerHere = s.viewer?.transferId === transferId && (index === undefined || s.viewer.index === index)
+    return { received: { ...s.received, [transferId]: next }, ...(viewerHere ? { viewer: undefined } : {}) }
+  })
+}
+
+/** Largest live / view-once share held in memory on this device. */
+const liveMemoryMax = () => (((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4) >= 4 ? 1024 ** 3 : 384 * 1024 ** 2)
 
 /**
  * #pair=123456 → enter that code; #code=123456 → receive a share; #space=name.secret → join that space;

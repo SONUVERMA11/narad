@@ -195,7 +195,7 @@ export function PeerPanel() {
 }
 
 function TransferCard({ transfer: x, onCancel }: { transfer: Transfer; onCancel: () => void }) {
-  const { lang, received, downloadReceived, downloadAll } = useStore()
+  const { lang, received, downloadReceived, downloadAll, openViewer, revokeTransfer } = useStore()
   const d = t(lang)
   const pct = x.bytesTotal ? Math.min(100, Math.round((x.bytesDone / x.bytesTotal) * 100)) : x.status === 'done' ? 100 : 0
   const files = received[x.id]
@@ -212,8 +212,15 @@ function TransferCard({ transfer: x, onCancel }: { transfer: Transfer; onCancel:
             <Icon name={x.files[0]?.path ? 'folder' : x.direction === 'send' ? 'upload' : 'download'} size={18} />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="truncate font-semibold tracking-tight">
-              {x.files.length === 1 && !x.files[0]!.path ? x.files[0]!.name : x.files[0]?.path ? `${x.files[0]!.path.split('/')[0]} · ${x.files.length}` : `${x.files.length} files`}
+            <div className="flex items-center gap-1.5 truncate font-semibold tracking-tight">
+              {x.opts && (
+                <span className={`${x.opts.mode === 'once' ? 'pill-warn' : 'pill-neel'} shrink-0 px-1.5 py-0 text-[10px]`} data-testid="mode-badge">
+                  <Icon name={x.opts.mode === 'once' ? 'flame' : 'globe'} size={10} /> {x.opts.mode === 'once' ? d.badgeOnce : d.badgeLive}
+                </span>
+              )}
+              <span className="truncate">
+                {x.files.length === 1 && x.files[0]!.kind === 'text' ? 'Text' : x.files.length === 1 && !x.files[0]!.path ? x.files[0]!.name : x.files[0]?.path ? `${x.files[0]!.path.split('/')[0]} · ${x.files.length}` : `${x.files.length} files`}
+              </span>
             </div>
             <div className="text-[11px] text-ash">{formatBytes(x.bytesTotal)}</div>
           </div>
@@ -235,7 +242,42 @@ function TransferCard({ transfer: x, onCancel }: { transfer: Transfer; onCancel:
             </button>
           )}
         </div>
-        {x.direction === 'receive' && x.status === 'done' && files && (
+        {x.direction === 'send' && x.opts && (
+          <div className="mt-2 flex items-center justify-between gap-2 border-t border-line/[0.06] pt-2 text-xs" data-testid="sender-share-state">
+            <span className="text-ash">
+              {x.revoked ? d.liveEnded : (x.viewed?.length ?? 0) > 0 ? <span className="inline-flex items-center gap-1 text-emerald-300"><Icon name="check" size={12} /> {d.seen}</span> : x.opts.mode === 'live' ? d.modeLiveHint : d.modeOnceHint}
+            </span>
+            {x.opts.mode === 'live' && !x.revoked && (
+              <button className="shrink-0 font-semibold text-rose-300 transition hover:text-rose-200" onClick={() => revokeTransfer(x)} data-testid="revoke">
+                {d.endLive}
+              </button>
+            )}
+          </div>
+        )}
+        {x.direction === 'receive' && x.opts && (x.status === 'done' || x.revoked) && files && (
+          <ul className="mt-2.5 space-y-1 border-t border-line/[0.06] pt-2" data-testid="live-files">
+            {files.map((f) => (
+              <li key={f.meta.index} className="flex items-center justify-between gap-2 text-xs">
+                <span className="truncate text-ash">{f.meta.kind === 'text' ? 'Text' : (f.meta.path ?? f.meta.name)}</span>
+                {f.wiped ? (
+                  <span className="shrink-0 text-ash-dim" data-testid="wiped" data-reason={f.wiped}>{f.wiped === 'viewed' ? d.viewedDeleted : d.liveEnded}</span>
+                ) : f.blob ? (
+                  <span className="flex shrink-0 items-center gap-3">
+                    {x.opts!.mode === 'live' && x.opts!.allowDownload && (
+                      <button className="inline-flex items-center gap-1 font-semibold text-ash transition hover:text-ivory" onClick={() => downloadReceived(x.id, f.meta.index)} data-testid="live-download">
+                        <Icon name="download" size={12} /> {d.download}
+                      </button>
+                    )}
+                    <button className="inline-flex items-center gap-1 font-semibold text-accent-300 transition hover:text-accent-200" onClick={() => openViewer(x.id, f.meta.index)} data-testid="view-file">
+                      <Icon name={x.opts!.mode === 'once' ? 'flame' : 'globe'} size={12} /> {d.view}
+                    </button>
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+        {x.direction === 'receive' && !x.opts && x.status === 'done' && files && (
           <ul className="mt-2.5 space-y-1 border-t border-line/[0.06] pt-2">
             {savable.length > 1 && (
               <li className="flex justify-end">

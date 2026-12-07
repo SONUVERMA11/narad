@@ -29,17 +29,14 @@ test('share with code delivers text + file to whoever enters it, and can become 
   // the link points back at this app, wherever it is served (a host of its own, or /app/ next to the site)
   await expect(a.getByTestId('share-link')).toHaveText(new URL(`./#code=${code}`, a.url()).href)
 
-  // B types the code
+  // B types the code: typing it is the consent, so everything arrives and the file saves itself, no prompt
+  const download = b.waitForEvent('download', { timeout: 60_000 })
   await b.getByTestId('open-receive').click()
   await b.getByTestId('receive-input').fill(code)
   await b.getByTestId('receive-join').click()
-
-  // text arrives directly; the file needs one tap
   await expect(b.getByTestId('chat-message').first()).toHaveText('meeting link: https://example.com/room', { timeout: 30_000 })
-  await expect(b.getByTestId('incoming')).toBeVisible({ timeout: 20_000 })
-  const download = b.waitForEvent('download', { timeout: 60_000 })
-  await b.getByTestId('accept').click()
   expect((await download).suggestedFilename()).toBe('deck.pdf')
+  await expect(b.getByTestId('incoming')).toHaveCount(0)
   await expect(a.getByTestId('share-sent')).toContainText('Delivered to', { timeout: 15_000 })
 
   // B keeps A as a contact; both sides adopt

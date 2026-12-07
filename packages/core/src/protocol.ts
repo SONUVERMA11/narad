@@ -57,6 +57,23 @@ export interface FileMeta {
   lastModified?: number
   /** Relative path inside a sent folder, e.g. "photos/2026/a.jpg". Absent for loose files. */
   path?: string
+  /** 'text': not a real file but text sent as one, so a live or view-once share can wipe it like any file. */
+  kind?: 'text'
+}
+
+/**
+ * How the receiver may keep what it gets.
+ *  - download: an ordinary transfer, saved like any file (the default when absent).
+ *  - live: viewable while the sender keeps sharing; held in memory only and wiped when the sender stops (`revoke`)
+ *    or is gone. `allowDownload` lets the receiver also save it.
+ *  - once: opens one time; wiped when the viewer closes, and the sender is told (`viewed`).
+ * A browser cannot stop screenshots or screen recording: these modes keep files off the disk and out of reach
+ * afterwards, they do not make copying impossible.
+ */
+export type ShareMode = 'download' | 'live' | 'once'
+export interface ShareOpts {
+  mode: ShareMode
+  allowDownload?: boolean
 }
 
 export type ControlMsg =
@@ -67,7 +84,11 @@ export type ControlMsg =
   /** Receiver → sender: this chat message arrived (sent once per message, also for a repeat). */
   | { t: 'text-ack'; id: string }
   | { t: 'clip'; body: string; ts: number }
-  | { t: 'offer-files'; id: string; seq: number; files: FileMeta[] }
+  | { t: 'offer-files'; id: string; seq: number; files: FileMeta[]; opts?: ShareOpts }
+  /** Sender → receiver: the live share is over; delete what you hold of this transfer. */
+  | { t: 'revoke'; id: string }
+  /** Receiver → sender: a view-once item was opened and is now deleted. */
+  | { t: 'viewed'; id: string; index: number }
   | { t: 'accept'; id: string; /** receiver will send `ack`s: the sender may window on them */ flow?: 1 }
   | { t: 'reject'; id: string }
   | { t: 'file-start'; id: string; index: number }

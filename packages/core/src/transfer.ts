@@ -6,7 +6,7 @@
  */
 import { Emitter } from './emitter'
 import type { PeerConnection } from './peer'
-import { CHUNK_DATA, CHUNK_HEADER, type ControlMsg, type FileMeta } from './protocol'
+import { CHUNK_DATA, CHUNK_HEADER, type ControlMsg, type FileMeta, type ShareOpts } from './protocol'
 import { randomId } from './names'
 
 export type TransferStatus = 'pending' | 'active' | 'paused' | 'done' | 'rejected' | 'cancelled' | 'error'
@@ -27,6 +27,19 @@ export interface Transfer {
   /** bytes/second, smoothed */
   speed: number
   resumed?: number
+  /** Live / view-once share options (absent = an ordinary download). */
+  opts?: ShareOpts
+  /** Live share ended by the sender: the receiver has deleted (or must delete) what it holds. */
+  revoked?: boolean
+  /** Sender side, view-once: indexes of the files the receiver has opened (and so deleted). */
+  viewed?: number[]
+}
+
+/** Options for one outgoing transfer. */
+export interface SendOptions {
+  share?: ShareOpts
+  /** Per file: true where the "file" is text sent as one (shown as text, wiped like a file). */
+  text?: boolean[]
 }
 
 export interface FileSink {
@@ -160,7 +173,7 @@ export class TransferManager extends Emitter<TransferEvents> {
     await this.peer.sendControl({ t: 'clip', body, ts: Date.now() })
   }
 
-  sendFiles(files: File[], paths?: (string | undefined)[]): Transfer {
+  sendFiles(files: File[], paths?: (string | undefined)[], opts: SendOptions = {}): Transfer {
     const seq = this.nextSeq()
     const metas: FileMeta[] = files.map((f, index) => ({
       index,
@@ -169,7 +182,9 @@ export class TransferManager extends Emitter<TransferEvents> {
       type: f.type,
       lastModified: f.lastModified,
       path: paths?.[index] || (f as File & { webkitRelativePath?: string }).webkitRelativePath || undefined,
+      ...(opts.text?.[index] ? { kind: 'text' as const } : {}),
     }))
+    const share = opts.share && opts.share.mode !== 'download' ? opts.share : undefined
     const transfer: Transfer = {
       id: randomId(8),
       seq,
@@ -182,6 +197,7 @@ export class TransferManager extends Emitter<TransferEvents> {
       status: 'pending',
       startedAt: Date.now(),
       speed: 0,
+      ...(share ? { opts: share, viewed: [] } : {}),
     }
     this.transfers.set(transfer.id, transfer)
     this.sendFilesById.set(transfer.id, files)
@@ -206,6 +222,28 @@ export class TransferManager extends Emitter<TransferEvents> {
       this.pausedRecv.delete(id)
       void rs.chain.then(() => rs.sink?.abort()).catch(() => {})
     }
+  }
+
+  /**
+   * End a live share of this transfer: the receiver deletes what it holds. Also stops it if it is still sending.
+   * Safe to call more than once, and on a connection that is already gone (the receiver also wipes when we leave).
+   */
+  revoke(id: string): void {
+    const t = this.transfers.get(id)
+    if (!t || t.direction !== 'send' || t.revoked) return
+    t.revoked = true
+    if (t.status === 'active' || t.status === 'pending' || t.status === 'paused') this.cancel(id, 'share ended')
+    if (!this.closed) void this.peer.sendControl({ t: 'revoke', id }).catch(() => {})
+    this.emit('update', t)
+  }
+
+  /** Receiver: a view-once file was opened (and is now deleted here); tell the sender. */
+  markViewed(id: string, index: number): void {
+    const t = this.transfers.get(id)
+    if (!t || t.direction !== 'receive') return
+    t.viewed = [...new Set([...(t.viewed ?? []), index])]
+    this.emit('update', t)
+    if (!this.closed) void this.peer.sendControl({ t: 'viewed', id, index }).catch(() => {})
   }
 
   /** Take over transfers frozen by a previous connection to the same device. */
@@ -266,7 +304,7 @@ export class TransferManager extends Emitter<TransferEvents> {
   private async runSend(t: Transfer, files: File[], fromFile = 0, fromOffset = 0, resuming = false) {
     try {
       if (!resuming) {
-        await this.peer.sendControl({ t: 'offer-files', id: t.id, seq: t.seq, files: t.files })
+        await this.peer.sendControl({ t: 'offer-files', id: t.id, seq: t.seq, files: t.files, ...(t.opts ? { opts: t.opts } : {}) })
         const ok = await new Promise<boolean>((resolve) => this.accepts.set(t.id, { resolve }))
         this.accepts.delete(t.id)
         if (!ok) {
@@ -363,6 +401,7 @@ export class TransferManager extends Emitter<TransferEvents> {
           status: 'pending',
           startedAt: Date.now(),
           speed: 0,
+          ...(msg.opts && msg.opts.mode !== 'download' ? { opts: { mode: msg.opts.mode, allowDownload: msg.opts.allowDownload === true }, viewed: [] } : {}),
         }
         this.transfers.set(transfer.id, transfer)
         this.emit('update', transfer)
@@ -382,6 +421,21 @@ export class TransferManager extends Emitter<TransferEvents> {
           },
         }
         this.emit('incoming', transfer, decision)
+        break
+      }
+      case 'revoke': {
+        const t = this.transfers.get(msg.id)
+        if (!t || t.direction !== 'receive' || !t.opts || t.revoked) return // only live/once shares can be taken back
+        t.revoked = true
+        if (t.status === 'active' || t.status === 'pending' || t.status === 'paused') this.cancel(msg.id, 'share ended')
+        this.emit('update', t)
+        break
+      }
+      case 'viewed': {
+        const t = this.transfers.get(msg.id)
+        if (!t || t.direction !== 'send' || !t.opts) return
+        t.viewed = [...new Set([...(t.viewed ?? []), msg.index])]
+        this.emit('update', t)
         break
       }
       case 'accept':
