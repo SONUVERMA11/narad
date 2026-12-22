@@ -6,7 +6,7 @@ import {
 import { t, type Lang } from './i18n'
 import { hasFsAccess, memorySinks, pickDiskSinks, triggerDownload } from './sinks'
 import { forceOpfs, hasOpfs, OPFS_MIN_BYTES, opfsHasRoom, opfsSinks, sweepOpfs } from './opfs'
-import { backgroundKeepAlive } from './background'
+import { backgroundKeepAlive, type Activity } from './background'
 
 export interface ReceivedFile {
   meta: FileMeta
@@ -200,9 +200,21 @@ export const useStore = create<State>((set, get) => ({
     narad.on('peers', (peers) => {
       set({ peers })
       // A live share lasts while its sender is around: once the sender is gone for good, delete what it showed us.
+      // "For good": a phone that put Narad in the background or reloaded comes back within seconds as the same
+      // session, so give it LIVE_GRACE first. (Pressing stop takes it back at once, through revoke.)
       const present = new Set(peers.map((p) => p.info.id))
-      for (const t of Object.values(get().transfers))
-        if (t.direction === 'receive' && t.opts?.mode === 'live' && !present.has(t.peerId) && get().received[t.id]?.some((f) => !f.wiped)) wipe(set, t.id, 'ended')
+      for (const t of Object.values(get().transfers)) {
+        if (t.direction !== 'receive' || t.opts?.mode !== 'live') continue
+        if (present.has(t.peerId)) {
+          clearTimeout(liveGone.get(t.id))
+          liveGone.delete(t.id)
+        } else if (!liveGone.has(t.id) && get().received[t.id]?.some((f) => !f.wiped)) {
+          liveGone.set(t.id, setTimeout(() => {
+            liveGone.delete(t.id)
+            if (!get().narad?.peers().some((p) => p.info.id === t.peerId)) wipe(set, t.id, 'ended')
+          }, LIVE_GRACE))
+        }
+      }
       const sel = get().selected
       if (sel && !peers.some((p) => p.info.id === sel)) set({ selected: undefined })
       const multi = get().multi.filter((id) => peers.some((p) => p.info.id === id))
@@ -233,6 +245,11 @@ export const useStore = create<State>((set, get) => ({
         incoming: t.status === 'pending' ? s.incoming : s.incoming.filter((i) => i.transfer.id !== t.id),
       }))
       if (t.direction === 'receive' && t.revoked) wipe(set, t.id, 'revoked') // the sender stopped the live share
+      // iPhones are the strictest about background pages: say once, at the first big transfer, to keep Narad open.
+      if (t.status === 'active' && t.bytesTotal > 20 * 1024 * 1024 && !iosHinted && isIos()) {
+        iosHinted = true
+        get().toast(t_(get().lang).bgKeepOpen)
+      }
     })
     narad.on('incoming', (transfer, decision) => {
       const peer = narad.peers().find((p) => p.info.id === transfer.peerId)
@@ -308,21 +325,19 @@ export const useStore = create<State>((set, get) => ({
     void sweepOpfs()
     setInterval(() => void sweepOpfs(), 15 * 60_000)
     keepAwakeWhileTransferring()
-    backgroundKeepAlive({
-      progress: () => {
-        const moving = Object.values(get().transfers).filter((x) => x.status === 'active')
-        if (!moving.length) return undefined
-        const total = moving.reduce((a, x) => a + x.bytesTotal, 0)
-        const done = moving.reduce((a, x) => a + x.bytesDone, 0)
-        return { direction: moving.some((x) => x.direction === 'send') ? 'send' : 'receive', pct: total ? Math.floor((done / total) * 100) : 0 }
-      },
-      subscribe: (fn) => useStore.subscribe((s, prev) => s.transfers !== prev.transfers && fn()),
+    const keepAlive = backgroundKeepAlive({
+      activity: () => activityOf(get()),
+      subscribe: (fn) => useStore.subscribe((s, prev) => (s.transfers !== prev.transfers || s.share !== prev.share || s.pairing !== prev.pairing) && fn()),
       labels: () => {
         const d = t(get().lang)
-        return { sending: `Narad · ${d.bgSending}`, receiving: `Narad · ${d.bgReceiving}`, hint: d.bgHint }
+        return { sending: `Narad · ${d.bgSending}`, receiving: `Narad · ${d.bgReceiving}`, waiting: `Narad · ${d.bgWaiting}`, code: (c) => `Narad · ${d.bgCode} ${c}`, hint: d.bgHint }
       },
       icon: `${import.meta.env.BASE_URL}icon-192.png`,
+      onUnprotected: () => notify(t(get().lang).bgComeBack),
+      forcePhone: new URLSearchParams(location.search).has('phone'),
     })
+    ;(window as unknown as { __keepAlive: typeof keepAlive; __naradStore: typeof useStore }).__keepAlive = keepAlive // test hooks
+    ;(window as unknown as { __naradStore: typeof useStore }).__naradStore = useStore
     if (new URLSearchParams(location.search).has('share-target')) void takeSharedItems(get)
     if (narad.clipboardSyncActive()) startClipboardWatcher(get)
     void initPush(get, set)
@@ -758,6 +773,12 @@ function storeBlob(set: (fn: (s: State) => Partial<State>) => void, transferId: 
 const joinedCodes = new Set<string>()
 /** Transfers accepted that way: saved to Downloads as soon as they complete. */
 const autoSave = new Set<string>()
+/** Live shares whose sender has dropped off: transfer id → the timer that deletes them if it does not come back. */
+const liveGone = new Map<string, ReturnType<typeof setTimeout>>()
+const LIVE_GRACE = Number(new URLSearchParams(location.search).get('liveGrace')) || 90_000
+const t_ = t // for handlers whose transfer is called `t`
+let iosHinted = false
+const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 
 /** Delete what this device holds of a live / view-once transfer (all files, or one). */
 function wipe(set: (fn: (s: State) => Partial<State>) => void, transferId: string, reason: NonNullable<ReceivedFile['wiped']>, index?: number) {
@@ -851,6 +872,23 @@ async function bufferSinks(
 }
 
 const anyActive = (s: State) => Object.values(s.transfers).some((x) => x.status === 'active')
+
+/** What needs this page awake right now, if anything (drives the background guards). */
+function activityOf(s: State): Activity | undefined {
+  const all = Object.values(s.transfers)
+  const moving = all.filter((x) => x.status === 'active')
+  if (moving.length) {
+    const total = moving.reduce((a, x) => a + x.bytesTotal, 0)
+    const done = moving.reduce((a, x) => a + x.bytesDone, 0)
+    return { kind: moving.some((x) => x.direction === 'send') ? 'send' : 'receive', pct: total ? Math.floor((done / total) * 100) : 0 }
+  }
+  // dropped and waiting to resume, or offered and waiting for the other side to accept (not forever)
+  if (all.some((x) => x.status === 'paused' || (x.status === 'pending' && x.direction === 'send' && Date.now() - x.startedAt < 10 * 60_000))) return { kind: 'waiting' }
+  // a code is on screen and the other person has yet to type it, often while this person is in WhatsApp sending it
+  if (s.share?.status === 'open') return { kind: 'code', code: s.share.code }
+  if (s.pairing.mode === 'show') return { kind: 'code', code: s.pairing.code }
+  return undefined
+}
 
 /**
  * Phones dim the screen and suspend the tab mid-transfer; hold a screen wake lock while bytes are moving

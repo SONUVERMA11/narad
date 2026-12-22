@@ -210,6 +210,19 @@ export class Narad extends Emitter<NaradEvents> {
       }
       if (typeof globalThis.addEventListener === 'function') globalThis.addEventListener('pageshow', (e) => (e as PageTransitionEvent).persisted && recheck())
     }
+    // Back from the background (phone app switch, screen on): pick paused transfers up at once rather than at the
+    // next device-list update. (Signaling re-checks its own sockets on the same events.)
+    const wake = () => {
+      for (const deviceId of this.paused.keys()) this.tryReconnect(deviceId)
+    }
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && wake())
+      document.addEventListener('resume', wake)
+    }
+    if (typeof globalThis.addEventListener === 'function') {
+      globalThis.addEventListener('online', wake)
+      globalThis.addEventListener('pageshow', wake)
+    }
     this.pushSubscription = await getSetting<PushSubscriptionJSON>('pushSubscription')
     this.emit('ready', this.me)
     this.emitContacts()
@@ -530,7 +543,7 @@ export class Narad extends Emitter<NaradEvents> {
     const key = PAIR_PREFIX + clean
     this.joinMeta(key, { kind: 'pair', code: clean })
     try {
-      const peerId = await this.waitForPeerIn(key, 30_000)
+      const peerId = await this.waitForPeerIn(key, 2 * 60_000) // the other phone may be in another app for a moment
       await this.connect(peerId)
       const conn = this.connections.get(peerId)!
       const contact = await runPairing(conn, 'B', clean, this.pairingSelf())
@@ -609,7 +622,8 @@ export class Narad extends Emitter<NaradEvents> {
     const key = SHARE_PREFIX + clean
     this.joinMeta(key, { kind: 'share', code: clean })
     try {
-      const peerId = await this.waitForPeerIn(key, 60_000)
+      // The sender may be away for a bit (sending the code in another app, phone in a pocket): wait for it.
+      const peerId = await this.waitForPeerIn(key, 3 * 60_000)
       await this.connect(peerId)
       this.sharePairing(peerId, 'B', clean)
       return peerId

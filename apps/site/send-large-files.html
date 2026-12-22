@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Narad · Developed by SONU VERMA · 2026-12-04 -->
+<!-- Narad · Developed by SONU VERMA · 2026-12-07 -->
 <html lang="en" data-app="/app/">
 <head>
 <meta charset="utf-8" />
@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
 <link rel="preload" href="/fonts/anek-latin-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="/styles.css?v=410a3807" />
+<link rel="stylesheet" href="/styles.css?v=c50187ec" />
 <script>(function(){var d=document.documentElement;try{if(localStorage.getItem('narad:theme')==='light')d.setAttribute('data-theme','light');}catch(e){}try{d.lang=localStorage.getItem('narad:lang')||(d.lang==='hi'||navigator.language.indexOf('hi')===0?'hi':'en');}catch(e){}})();</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Narad","item":"https://narad.invalid/"},{"@type":"ListItem","position":2,"name":"Send large files","item":"https://narad.invalid/send-large-files"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is the maximum file size I can send?","acceptedAnswer":{"@type":"Answer","text":"There is no maximum. Narad streams the file from the sender’s disk to the receiver’s disk in chunks, so a 50 GB video uses the same memory as a photo. The only limit is the receiver’s free disk space."}},{"@type":"Question","name":"How fast is it?","acceptedAnswer":{"@type":"Answer","text":"On the same Wi‑Fi, typically 20–80 MB/s (your router is the limit). Over the internet it is bounded by the slower side’s upload speed, since the file goes directly between the devices without a server hop."}},{"@type":"Question","name":"What happens if the connection drops halfway?","acceptedAnswer":{"@type":"Answer","text":"Both sides freeze the transfer. When the devices see each other again (within 10 minutes) Narad resumes from the last byte that arrived. You never restart from zero."}},{"@type":"Question","name":"Can I send a whole folder?","acceptedAnswer":{"@type":"Answer","text":"Yes. Drag a folder in (or use the folder button). The structure is recreated on the other side. On desktop Chrome and Edge files are written directly to the folder you choose; other browsers download as usual."}},{"@type":"Question","name":"Do I need to compress or zip the files first?","acceptedAnswer":{"@type":"Answer","text":"No. Send them as they are. Compression would only add a step; the bottleneck is the network, not the file format."}}]}</script>
@@ -203,6 +203,6 @@
   <a class="btn btn-primary" href="/app/" data-app-link><span data-en>Open Narad</span><span data-hi>Narad खोलें</span></a>
   <a class="btn" href="/receive"><span data-en>I have a code</span><span data-hi>मेरे पास कोड है</span></a>
 </div>
-<script src="/site.js?v=410a3807"></script>
+<script src="/site.js?v=c50187ec"></script>
 </body>
 </html>
